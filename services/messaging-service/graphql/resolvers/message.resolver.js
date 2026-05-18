@@ -4,8 +4,18 @@ import { sendToUser } from "../../src/websocket.js";
 
 const prisma = new PrismaClient();
 const matchedPairs = new Set();
+const matchingDatabaseUrl = process.env.MATCHING_DATABASE_URL;
 const matchingServiceUrl =
   process.env.MATCHING_SERVICE_URL || "http://localhost:4003/graphql";
+const matchingPrisma = matchingDatabaseUrl
+  ? new PrismaClient({
+      datasources: {
+        db: {
+          url: matchingDatabaseUrl,
+        },
+      },
+    })
+  : null;
 
 function normalizePair(userId1, userId2) {
   return [userId1, userId2].sort().join("::");
@@ -25,59 +35,54 @@ function createUserFacingError(message) {
   return error;
 }
 
-async function queryMatchingService(query, variables) {
-  const response = await fetch(matchingServiceUrl, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ query, variables }),
-  });
-
-  const result = await response.json();
-  if (result.errors?.length) {
-    throw new Error(result.errors[0]?.message || "Matching service request failed");
+async function isPairMatchedInMatchingDb(userId, otherUserId) {
+  if (!matchingPrisma) {
+    return false;
   }
 
-  return result.data;
-}
-
-async function isPairMatchedViaMatchingApi(userId, otherUserId) {
   try {
-    const data = await queryMatchingService(
-      `query GetRecommendations($userId: ID!, $limit: Int) {
-        getRecommendations(userId: $userId, limit: $limit) {
-          userId
-          candidateId
-        }
-      }`,
-      { userId, limit: 100 }
-    );
+    const rows = await matchingPrisma.$queryRaw`
+      SELECT 1
+      FROM match_recommendation
+      WHERE (user_id = ${userId} AND candidate_id = ${otherUserId})
+         OR (user_id = ${otherUserId} AND candidate_id = ${userId})
+      LIMIT 1
+    `;
 
-    const recommendations = data?.getRecommendations || [];
-    return recommendations.some(
-      (rec) =>
-        (rec.userId === userId && rec.candidateId === otherUserId) ||
-        (rec.userId === otherUserId && rec.candidateId === userId)
-    );
+    return rows.length > 0;
   } catch (err) {
-    console.error("[messaging-service] recommendation lookup failed:", err.message);
+    console.error("[messaging-service] match_recommendation lookup failed:", err.message);
     return false;
   }
 }
 
 async function areUsersConnectedViaMatchingApi(userId, otherUserId) {
   try {
-    const data = await queryMatchingService(
-      `query GetConnections($userId: ID!) {
-        getConnections(userId: $userId) {
-          fromUserId
-          toUserId
-          status
-        }
-      }`,
-      { userId }
-    );
+    const response = await fetch(matchingServiceUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        query: `query GetConnections($userId: ID!) {
+          getConnections(userId: $userId) {
+            fromUserId
+            toUserId
+            status
+          }
+        }`,
+        variables: { userId },
+      }),
+    });
 
-    const connections = data?.getConnections || [];
+    const result = await response.json();
+    if (result.errors?.length) {
+      console.error(
+        "[messaging-service] getConnections API error:",
+        result.errors[0]?.message
+      );
+      return false;
+    }
+
+    const connections = result.data?.getConnections || [];
     return connections.some((connection) => {
       if (connection.status !== "ACCEPTED") return false;
       const other =
@@ -93,6 +98,27 @@ async function areUsersConnectedViaMatchingApi(userId, otherUserId) {
 }
 
 async function areUsersConnected(userId, otherUserId) {
+  if (matchingPrisma) {
+    try {
+      const rows = await matchingPrisma.$queryRaw`
+        SELECT 1
+        FROM buddy_request
+        WHERE status = 'ACCEPTED'
+          AND (
+            (from_user_id = ${userId} AND to_user_id = ${otherUserId})
+            OR (from_user_id = ${otherUserId} AND to_user_id = ${userId})
+          )
+        LIMIT 1
+      `;
+
+      if (rows.length > 0) {
+        return true;
+      }
+    } catch (err) {
+      console.error("[messaging-service] buddy connection lookup failed:", err.message);
+    }
+  }
+
   return areUsersConnectedViaMatchingApi(userId, otherUserId);
 }
 
@@ -112,8 +138,8 @@ async function ensureUsersAreMatched(userId, otherUserId) {
     return;
   }
 
-  const existsInMatchingApi = await isPairMatchedViaMatchingApi(userId, otherUserId);
-  if (existsInMatchingApi) {
+  const existsInMatchingDb = await isPairMatchedInMatchingDb(userId, otherUserId);
+  if (existsInMatchingDb) {
     registerMatchedPair(userId, otherUserId);
     return;
   }
