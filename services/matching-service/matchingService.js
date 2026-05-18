@@ -26,6 +26,10 @@ export function normalizeCachedUserData(data) {
   };
 }
 
+export function hasValidRecommendationSignals(result) {
+  return Boolean(result?.score > 0 && Array.isArray(result?.reasons) && result.reasons.length > 0);
+}
+
 export async function calculateCompatibility(userId, candidateData) {
   const cachedRow = await prisma.cachedUserData.findUnique({
     where: { id: userId },
@@ -192,6 +196,12 @@ export async function getRecommendations(userId, limit = 10) {
 
   const recommendations = await prisma.matchRecommendation.findMany({
     where: {
+      score: {
+        gt: 0,
+      },
+      reasons: {
+        not: [],
+      },
       OR: [
         {
           userId,
@@ -323,12 +333,11 @@ async function getAllCandidatesData(userId) {
     where: { id: { not: userId } },
   });
 
-  if (cachedCandidates.length > 0) {
-    console.log(`[getAllCandidatesData] Found ${cachedCandidates.length} cached candidates`);
-    return cachedCandidates.map(normalizeCachedUserData);
-  }
+  const cachedCandidateIds = new Set(cachedCandidates.map((candidate) => candidate.id));
 
-  console.log(`[getAllCandidatesData] No cached candidates, trying to fetch from services...`);
+  console.log(
+    `[getAllCandidatesData] Found ${cachedCandidates.length} cached candidates, checking live services for new users...`
+  );
 
   try {
     // Fetch all user IDs from user-service (port 4001)
@@ -348,10 +357,13 @@ async function getAllCandidatesData(userId) {
 
     console.log(`[getAllCandidatesData] Found ${allUserIds.length} users to fetch profiles for`);
 
-    if (allUserIds.length === 0) {
-      console.log(`[getAllCandidatesData] No other users found, returning empty`);
-      return [];
-    }
+    const uncachedUserIds = allUserIds.filter(
+      (candidateId) => !cachedCandidateIds.has(candidateId)
+    );
+
+    console.log(
+      `[getAllCandidatesData] Live refresh found ${uncachedUserIds.length} uncached users`
+    );
 
     // Fetch profiles for all users from profile-service (port 4006)
     const profileResp = await fetch("http://profile-service:4006/graphql", {
@@ -365,7 +377,8 @@ async function getAllCandidatesData(userId) {
     console.log(`[getAllCandidatesData] Profiles response status: ${profileResp.status}`);
     const profileData = await profileResp.json();
     const candidates = (profileData?.data?.getAllProfiles || [])
-      .filter(p => p.userId !== userId)
+      .filter((profile) => profile.userId !== userId)
+      .filter((profile) => uncachedUserIds.includes(profile.userId))
       .map(p => ({
         id: p.userId,
         courses: p.courses?.map(c => c.name) || [],
@@ -377,10 +390,24 @@ async function getAllCandidatesData(userId) {
         availability: [],
       }));
 
-    console.log(`[getAllCandidatesData] ✓ Mapped ${candidates.length} candidate profiles`);
-    return candidates;
+    const combinedCandidates = [
+      ...cachedCandidates.map(normalizeCachedUserData),
+      ...candidates,
+    ];
+
+    console.log(
+      `[getAllCandidatesData] ✓ Mapped ${combinedCandidates.length} candidate profiles (${cachedCandidates.length} cached, ${candidates.length} live)`
+    );
+    return combinedCandidates;
   } catch (error) {
     console.error(`[getAllCandidatesData] Network/fetch error:`, error.message);
+    if (cachedCandidates.length > 0) {
+      console.log(
+        `[getAllCandidatesData] Returning ${cachedCandidates.length} cached candidates (services unavailable)`
+      );
+      return cachedCandidates.map(normalizeCachedUserData);
+    }
+
     // Return empty array instead of failing
     console.log(`[getAllCandidatesData] Returning empty candidates (services unavailable)`);
     return [];
@@ -456,6 +483,13 @@ export async function generateAndStoreRecommendations(userId) {
 
     const compatibility = await calculateCompatibility(userId, candidate);
     console.log(`[generateAndStoreRecommendations] Candidate ${candidate.id}: score=${compatibility.score}, reasons=${compatibility.reasons.length}`);
+
+    if (!hasValidRecommendationSignals(compatibility)) {
+      console.log(
+        `[generateAndStoreRecommendations] Skipping candidate ${candidate.id} (no matching signals)`
+      );
+      continue;
+    }
 
     try {
       const recommendation = await prisma.matchRecommendation.upsert({

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useMutation } from "@apollo/client/react";
 import { useNavigate } from "react-router-dom";
 import API_CONFIG from "../config/api";
@@ -51,6 +51,8 @@ export default function Recommendations() {
   const [isGenerating, setIsGenerating] = useState(false);
   const [usernameQuery, setUsernameQuery] = useState("");
   const [sendingByName, setSendingByName] = useState(false);
+  const previousRecommendationCountRef = useRef(0);
+  const autoRegenerateAttemptedRef = useRef(false);
 
   const {
     data: recommendationsData,
@@ -174,6 +176,78 @@ export default function Recommendations() {
       isActive = false;
     };
   }, [currentUserId, generateRecommendations, refetch]);
+
+  useEffect(() => {
+    if (!currentUserId) {
+      return;
+    }
+
+    if (recommendationsLoading || profilesLoading || usersLoading || isGenerating) {
+      return;
+    }
+
+    if (recommendations.length > 0) {
+      previousRecommendationCountRef.current = recommendations.length;
+      autoRegenerateAttemptedRef.current = false;
+      return;
+    }
+
+    const hadRecommendationsBefore = previousRecommendationCountRef.current > 0;
+    previousRecommendationCountRef.current = recommendations.length;
+
+    if (!hadRecommendationsBefore || autoRegenerateAttemptedRef.current) {
+      return;
+    }
+
+    autoRegenerateAttemptedRef.current = true;
+
+    const loadRecommendations = async () => {
+      try {
+        console.log(
+          `[Frontend] Recommendation list exhausted for user: ${currentUserId}; generating more...`
+        );
+        setIsGenerating(true);
+
+        const result = await generateRecommendations({
+          variables: {
+            userId: currentUserId,
+            limit: 20,
+          },
+        });
+
+        console.log(`[Frontend] Exhaustion refresh result:`, {
+          success: !!result.data,
+          mutations: result.data?.generateRecommendations?.length || 0,
+        });
+
+        console.log(`[Frontend] Refetching recommendations after refresh...`);
+        const refetchResult = await refetch();
+        console.log(
+          `[Frontend] Refetch returned ${refetchResult.data?.getRecommendations?.length || 0} recommendations`
+        );
+      } catch (error) {
+        console.error("[Frontend] Error refreshing recommendations:", error);
+        console.error("[Frontend] Error details:", {
+          message: error.message,
+          graphQLErrors: error.graphQLErrors?.map((e) => e.message),
+          networkError: error.networkError?.message,
+        });
+      } finally {
+        setIsGenerating(false);
+      }
+    };
+
+    loadRecommendations();
+  }, [
+    currentUserId,
+    generateRecommendations,
+    isGenerating,
+    profilesLoading,
+    recommendations.length,
+    recommendationsLoading,
+    refetch,
+    usersLoading,
+  ]);
 
   const recommendations = recommendationsData?.getRecommendations || [];
   const profiles = profilesData?.getAllProfiles || [];
