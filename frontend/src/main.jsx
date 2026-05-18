@@ -120,7 +120,9 @@ const messagingOperations = [
 
 const availabilityOperations = [
   "GetAvailability",
-  "SetAvailability",
+  "GetAvailabilityByDay",
+  "CheckOverlap",
+  "CreateAvailability",
   "UpdateAvailability",
   "DeleteAvailability",
   "GetUserAvailability",
@@ -131,7 +133,19 @@ const availabilityOperations = [
 ========================= */
 const routerLink = new ApolloLink((operation) => {
   const { operationName } = operation;
+  const context = operation.getContext();
+  const serviceUri = context.uri;
   console.log("🔀 Routing operation:", operationName);
+
+  if (serviceUri) {
+    if (serviceUri === sessionServiceUrl) return sessionServiceLink.request(operation);
+    if (serviceUri === notificationServiceUrl) return notificationServiceLink.request(operation);
+    if (serviceUri === profileServiceUrl) return profileServiceLink.request(operation);
+    if (serviceUri === matchingServiceUrl) return matchingServiceLink.request(operation);
+    if (serviceUri === messagingServiceUrl) return messagingServiceLink.request(operation);
+    if (serviceUri === availabilityServiceUrl) return availabilityServiceLink.request(operation);
+    if (serviceUri === userServiceUrl) return userServiceLink.request(operation);
+  }
 
   if (sessionOperations.includes(operationName)) {
     console.log("→ Session service");
