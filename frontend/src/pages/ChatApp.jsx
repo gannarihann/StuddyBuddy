@@ -4,7 +4,6 @@ import API_CONFIG from "../config/api";
 import { getAvatarUrl } from "../utils/avatar";
 
 const messagingServiceUrl = API_CONFIG.MESSAGING_SERVICE;
-const matchingServiceUrl = API_CONFIG.MATCHING_SERVICE;
 const userServiceUrl = API_CONFIG.USER_SERVICE;
 
 const GET_CONVERSATIONS_QUERY = `
@@ -72,33 +71,11 @@ const MARK_AS_READ_MUTATION = `
   }
 `;
 
-const GET_CONNECTIONS_QUERY = `
-  query GetConnections($userId: ID!) {
-    getConnections(userId: $userId) {
-      id
-      fromUserId
-      toUserId
-      status
-      createdAt
-    }
-  }
-`;
-
 const GET_ALL_USERS_QUERY = `
   query GetAllUsers {
     getAllUsers {
       id
       name
-    }
-  }
-`;
-
-const CREATE_CONVERSATION_MUTATION = `
-  mutation CreateConversation($participant1Id: String!, $participant2Id: String!) {
-    createConversation(participant1Id: $participant1Id, participant2Id: $participant2Id) {
-      id
-      participant1Id
-      participant2Id
     }
   }
 `;
@@ -180,12 +157,6 @@ function updateConversationsWithIncomingMessage(conversations, incomingMessage, 
     .sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt));
 }
 
-function normalizeConversationKey(participant1Id, participant2Id) {
-  return [String(participant1Id || ""), String(participant2Id || "")]
-    .sort()
-    .join("::");
-}
-
 export default function ChatApp() {
   const storedUser = JSON.parse(localStorage.getItem("user") || "{}");
   const currentUserId = String(
@@ -246,10 +217,7 @@ export default function ChatApp() {
     setError("");
 
     try {
-      const [connectionsData, conversationsData] = await Promise.all([
-        runGraphQL(GET_CONNECTIONS_QUERY, { userId: currentUserId }, matchingServiceUrl),
-        runGraphQL(GET_CONVERSATIONS_QUERY, { userId: currentUserId }),
-      ]);
+      const conversationsData = await runGraphQL(GET_CONVERSATIONS_QUERY, { userId: currentUserId });
 
       const usersData = await runGraphQL(GET_ALL_USERS_QUERY, {}, userServiceUrl).catch((err) => {
         console.warn("[ChatApp] Failed to load user directory:", err);
@@ -263,75 +231,9 @@ export default function ChatApp() {
         ])
       );
       setUserNamesById(userDirectory);
-
-      const connections = Array.isArray(connectionsData?.getConnections)
-        ? connectionsData.getConnections.filter((connection) => connection.status === "ACCEPTED")
-        : [];
       const loaded = Array.isArray(conversationsData?.getConversations)
         ? conversationsData.getConversations
         : [];
-      const existingPairs = new Set(
-        loaded.map((conversation) =>
-          normalizeConversationKey(conversation.participant1Id, conversation.participant2Id)
-        )
-      );
-
-      const missingConnections = connections
-        .map((connection) => {
-          const otherUserId =
-            String(connection.fromUserId) === currentUserId
-              ? connection.toUserId
-              : connection.fromUserId;
-
-          return {
-            ...connection,
-            otherUserId: String(otherUserId || ""),
-          };
-        })
-        .filter(
-          (connection) =>
-            connection.otherUserId &&
-            !existingPairs.has(normalizeConversationKey(currentUserId, connection.otherUserId))
-        );
-
-      if (missingConnections.length > 0) {
-        const creationResults = await Promise.allSettled(
-          missingConnections.map((connection) =>
-            runGraphQL(
-              CREATE_CONVERSATION_MUTATION,
-              {
-                participant1Id: currentUserId,
-                participant2Id: connection.otherUserId,
-              },
-              messagingServiceUrl
-            )
-          )
-        );
-
-        creationResults.forEach((result, index) => {
-          if (result.status === "rejected") {
-            console.warn(
-              "[ChatApp] Failed to create conversation for connection:",
-              missingConnections[index],
-              result.reason
-            );
-          }
-        });
-
-        const refreshedData = await runGraphQL(GET_CONVERSATIONS_QUERY, { userId: currentUserId });
-        const refreshed = Array.isArray(refreshedData?.getConversations)
-          ? refreshedData.getConversations
-          : [];
-
-        setConversations(refreshed);
-        setActiveConversationId((prev) => {
-          if (prev && refreshed.some((conversation) => String(conversation.id) === String(prev))) {
-            return prev;
-          }
-          return refreshed[0]?.id || null;
-        });
-        return;
-      }
 
       setConversations(loaded);
       setActiveConversationId((prev) => {
