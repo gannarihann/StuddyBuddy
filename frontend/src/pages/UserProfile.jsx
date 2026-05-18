@@ -3,13 +3,10 @@ import { useNavigate } from "react-router-dom";
 import { gql } from "@apollo/client";
 import { useQuery, useMutation } from "@apollo/client/react";
 import CourseAutocomplete from "../components/CourseAutocomplete";
+import UserAvatar from "../components/UserAvatar";
 import { MAJOR_OPTIONS } from "../constants/majors";
+import { getAvatarUrl } from "../utils/avatar";
 import "./UserProfile.css";
-
-function avatarFor(seed) {
-  const normalized = seed || "user";
-  return `https://api.dicebear.com/7.x/notionists/svg?seed=${encodeURIComponent(normalized)}&backgroundColor=b6e3f4,c0aede,ffd5dc,d1f4cc,ffe4b5`;
-}
 
 const GET_PROFILE = gql`
   query GetProfile($userId: String!) {
@@ -193,7 +190,7 @@ export default function UserProfile() {
       major: profile?.major || "",
       academicYear: profile?.academicYear || "",
       bio: profile?.bio || "",
-      avatarUrl: profile?.avatarUrl || avatarFor(userId || userName),
+      avatarUrl: profile?.avatarUrl || getAvatarUrl({ userId, name: userName }),
       pace: profile?.preferences?.pace || "",
       mode: profile?.preferences?.mode || "",
       groupSize: profile?.preferences?.groupSize?.toString() || "",
@@ -391,9 +388,11 @@ export default function UserProfile() {
       <div className="up-header-card">
         <div className="up-header-left">
           <div className="up-avatar">
-            <img
-              src={profile?.avatarUrl || avatarFor(userId || userName)}
-              alt={userName}
+            <UserAvatar
+              userId={userId}
+              name={userName}
+              avatarUrl={profile?.avatarUrl}
+              size={80}
               className="up-avatar-image"
             />
           </div>
@@ -510,7 +509,7 @@ export default function UserProfile() {
                   }
                 />
                 <img
-                  src={editForm.avatarUrl || avatarFor(userId || userName)}
+                  src={editForm.avatarUrl || getAvatarUrl({ userId, name: userName })}
                   alt="Avatar preview"
                   className="up-avatar-preview"
                 />

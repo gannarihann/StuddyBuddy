@@ -3,6 +3,7 @@ import { useQuery, useMutation } from "@apollo/client/react";
 import { useNavigate } from "react-router-dom";
 import API_CONFIG from "../config/api";
 import BuddyCard from "../components/BuddyCard";
+import { getAvatarUrl } from "../utils/avatar";
 import { GET_RECOMMENDATIONS } from "../graphql/queries/matching";
 import {
   CREATE_BUDDY_REQUEST,
@@ -14,12 +15,6 @@ import { GET_ALL_USERS } from "../graphql/queries/user";
 const MATCHING_GRAPHQL = API_CONFIG.MATCHING_SERVICE;
 const PROFILE_GRAPHQL = API_CONFIG.PROFILE_SERVICE;
 const USER_GRAPHQL = API_CONFIG.USER_SERVICE;
-
-const fallbackAvatars = [
-  "/avatar-tala.svg",
-  "/avatar-fadi.svg",
-  "/avatar-sofyan.svg",
-];
 
 const SEARCH_CATEGORY_OPTIONS = [
   { value: "all", label: "All recommendation signals" },
@@ -216,7 +211,11 @@ export default function Recommendations() {
           year: realProfile?.academicYear || realUser?.year || "Not specified",
           courses,
           studyStyle: realProfile?.preferences?.style || "Not specified",
-          avatarSrc: fallbackAvatars[index % fallbackAvatars.length],
+          avatarSrc: getAvatarUrl({
+            userId: recommendation.matchedUserId,
+            name: realUser?.name,
+            avatarUrl: realProfile?.avatarUrl,
+          }),
         },
       };
     });
@@ -413,6 +412,7 @@ export default function Recommendations() {
                     courses={profile.courses}
                     avatarSrc={profile.avatarSrc}
                     avatarAlt={profile.name}
+                    userId={recommendation.matchedUserId}
                     score={recommendation.score}
                     reason={firstReason}
                     onViewProfile={() => setSelectedBuddy(recommendation)}

@@ -1,4 +1,6 @@
-require('dotenv').config();
+const { assertDatabaseConfigured } = require('./env');
+assertDatabaseConfigured();
+
 const express = require('express');
 const { ApolloServer } = require('@apollo/server');
 const { expressMiddleware } = require('@apollo/server/express4');
@@ -304,8 +306,18 @@ const startServer = async () => {
     );
 
     // Health check endpoint
-    app.get('/health', (req, res) => {
-      res.json({ status: 'ok', service: 'availability-service' });
+    app.get('/health', async (req, res) => {
+      try {
+        await prisma.$queryRaw`SELECT 1`;
+        res.json({ status: 'ok', service: 'availability-service', database: 'connected' });
+      } catch (err) {
+        res.status(503).json({
+          status: 'error',
+          service: 'availability-service',
+          database: 'disconnected',
+          message: err.message,
+        });
+      }
     });
 
     const PORT = process.env.PORT || 4002;

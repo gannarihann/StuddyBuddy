@@ -8,6 +8,7 @@ export const GET_ALL_PROFILES = gql`
       userId
       major
       academicYear
+      avatarUrl
       courses {
         id
         name
@@ -29,6 +30,11 @@ export const GET_PROFILE = gql`
       major
       academicYear
       bio
+      avatarUrl
+      topics {
+        id
+        name
+      }
       courses {
         id
         name

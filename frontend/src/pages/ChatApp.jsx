@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import "./ChatApp.css";
 import API_CONFIG from "../config/api";
+import { getAvatarUrl } from "../utils/avatar";
 
 const messagingServiceUrl = API_CONFIG.MESSAGING_SERVICE;
 const matchingServiceUrl = API_CONFIG.MATCHING_SERVICE;
@@ -101,11 +102,6 @@ const CREATE_CONVERSATION_MUTATION = `
     }
   }
 `;
-
-function avatarFor(seed) {
-  const normalized = seed || "user";
-  return `https://api.dicebear.com/7.x/notionists/svg?seed=${encodeURIComponent(normalized)}&backgroundColor=b6e3f4,c0aede,ffd5dc,d1f4cc,ffe4b5`;
-}
 
 function formatTime(timestamp) {
   if (!timestamp) return "";
@@ -360,6 +356,24 @@ export default function ChatApp() {
   }, [currentUserId, loadConversations]);
 
   useEffect(() => {
+    const pendingUserId = localStorage.getItem("pendingChatUserId");
+    if (!pendingUserId || conversations.length === 0) {
+      return;
+    }
+
+    const match = conversations.find((conversation) => {
+      const p1 = String(conversation.participant1Id);
+      const p2 = String(conversation.participant2Id);
+      return p1 === pendingUserId || p2 === pendingUserId;
+    });
+
+    if (match) {
+      setActiveConversationId(match.id);
+      localStorage.removeItem("pendingChatUserId");
+    }
+  }, [conversations]);
+
+  useEffect(() => {
     if (!activeConversationId || !currentUserId) {
       setMessages([]);
       return;
@@ -480,7 +494,7 @@ export default function ChatApp() {
         id: conv.id,
         conversationId: conv.id,
         name: resolveUserName(otherUserId),
-        avatar: avatarFor(otherUserId),
+        avatar: getAvatarUrl({ userId: otherUserId, name: resolveUserName(otherUserId) }),
         lastMessage: conv.lastMessage?.content || "No messages yet",
       };
     })
@@ -503,7 +517,7 @@ export default function ChatApp() {
         return {
           conversationId: conv.id,
           name: resolveUserName(otherUserId) || "Unknown user",
-          avatar: avatarFor(otherUserId || "user"),
+          avatar: getAvatarUrl({ userId: otherUserId, name: resolveUserName(otherUserId) }),
         };
       })
       .find((contact) => contact.conversationId === activeConversationId) ||
@@ -567,7 +581,7 @@ export default function ChatApp() {
       sender: isMe ? "me" : "other",
       text: msg.content,
       time: formatTime(msg.createdAt),
-      avatar: avatarFor(senderSeed),
+      avatar: getAvatarUrl({ userId: isMe ? userId : msg.senderId, name: senderSeed }),
       senderName: msg.senderName || (isMe ? currentUserName : resolveUserName(msg.senderId)),
     };
   });
@@ -633,7 +647,11 @@ export default function ChatApp() {
           )}
         </ul>
         <div className="sidebar-footer">
-          <img src={avatarFor(currentUserName || "me")} alt="Me" className="avatar avatar-sm" />
+          <img
+            src={getAvatarUrl({ userId: currentUserId, name: currentUserName })}
+            alt="Me"
+            className="avatar avatar-sm"
+          />
           <span className="my-name">{currentUserName}</span>
         </div>
       </aside>
@@ -644,7 +662,11 @@ export default function ChatApp() {
         <header className="chat-header">
           <div className="chat-header-left">
             <div className="avatar-wrap">
-              <img src={activeContact?.avatar || avatarFor("unknown")} alt={activeContact?.name || "No contact"} className="avatar" />
+              <img
+                src={activeContact?.avatar || getAvatarUrl({ name: "unknown" })}
+                alt={activeContact?.name || "No contact"}
+                className="avatar"
+              />
               <span className="online-dot" />
             </div>
             <div>

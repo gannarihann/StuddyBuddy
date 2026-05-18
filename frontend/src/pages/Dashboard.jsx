@@ -10,13 +10,8 @@ import { GET_UPCOMING_SESSIONS } from "../graphql/queries";
 import { GET_NOTIFICATIONS } from "../graphql/queries/notifications";
 import { CREATE_BUDDY_REQUEST } from "../graphql/queries/buddyRequests";
 import { GET_RECOMMENDATIONS } from "../graphql/queries/matching";
+import { getAvatarUrl } from "../utils/avatar";
 import "./Dashboard.css";
-
-const AVATAR_POOL = [
-  "/avatar-fadi.svg",
-  "/avatar-sofyan.svg",
-  "/avatar-tala.svg",
-];
 
 function getCurrentUserId() {
   const storedUser = JSON.parse(localStorage.getItem("user") || "{}");
@@ -176,8 +171,12 @@ export default function Dashboard() {
         year: profile?.academicYear || "N/A",
         studyStyle: profile?.preferences?.style || "Flexible",
         courses: profile?.courses?.map((c) => c.name) || [],
-        avatarSrc: AVATAR_POOL[index % AVATAR_POOL.length],
+        avatarSrc: getAvatarUrl({
+          userId: recommendation.matchedUserId,
+          name: user?.name,
+        }),
         avatarAlt: `${user?.name || "Study Buddy"} avatar`,
+        userId: recommendation.matchedUserId,
       };
     }).slice(0, 3);
   }, [recommendations, usersData, profilesData]);
@@ -247,6 +246,7 @@ export default function Dashboard() {
                       courses={buddy.courses}
                       avatarSrc={buddy.avatarSrc}
                       avatarAlt={buddy.avatarAlt}
+                      userId={buddy.userId}
                       onConnect={() => handleConnect(buddy)}
                     />
                   </Link>

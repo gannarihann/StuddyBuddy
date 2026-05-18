@@ -1,6 +1,10 @@
 import { useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { useMutation, useQuery } from "@apollo/client/react";
+import { Mail, MessageSquare, Search, Users } from "lucide-react";
 import API_CONFIG from "../config/api";
+import BuddyProfileModal from "../components/BuddyProfileModal";
+import UserAvatar from "../components/UserAvatar";
 import {
   ACCEPT_BUDDY_REQUEST,
   GET_CONNECTIONS,
@@ -17,7 +21,7 @@ const PROFILE_GRAPHQL = API_CONFIG.PROFILE_SERVICE;
 
 const TABS = [
   { id: "requests", label: "Requests" },
-  { id: "sent", label: "Sent Requests" },
+  { id: "sent", label: "Sent" },
   { id: "connections", label: "Connections" },
 ];
 
@@ -27,21 +31,15 @@ const STATUS_LABELS = {
   rejected: "Declined",
 };
 
-const getInitials = (name) => {
-  if (!name) return "?";
-  return name
-    .split(" ")
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0])
-    .join("")
-    .toUpperCase();
-};
+const normalizeSearch = (value) => (value ?? "").toString().trim().toLowerCase();
 
 export default function FriendRequests() {
+  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState("requests");
+  const [searchQuery, setSearchQuery] = useState("");
   const [actioningId, setActioningId] = useState(null);
   const [actionError, setActionError] = useState("");
+  const [selectedProfile, setSelectedProfile] = useState(null);
   const userId = localStorage.getItem("userId");
 
   const {
@@ -83,6 +81,7 @@ export default function FriendRequests() {
     error: usersError,
   } = useQuery(GET_ALL_USERS, {
     skip: !userId,
+    context: { uri: API_CONFIG.USER_SERVICE },
   });
 
   const {
@@ -122,10 +121,13 @@ export default function FriendRequests() {
         id: request.id,
         fromUserId: request.fromUserId,
         toUserId: request.toUserId,
+        otherUserId,
         status: statusKey,
         name: user?.name || "Unknown",
+        email: user?.email || "",
         major: profile?.major || "Major not set",
         academicYear: profile?.academicYear || "Year not set",
+        avatarUrl: profile?.avatarUrl,
       };
     };
 
@@ -152,12 +154,33 @@ export default function FriendRequests() {
     userId,
   ]);
 
-  const visibleRequests =
-    activeTab === "requests"
-      ? requestGroups.incoming
-      : activeTab === "sent"
-        ? requestGroups.outgoing
-        : requestGroups.connections;
+  const visibleRequests = useMemo(() => {
+    const list =
+      activeTab === "requests"
+        ? requestGroups.incoming
+        : activeTab === "sent"
+          ? requestGroups.outgoing
+          : requestGroups.connections;
+
+    const query = normalizeSearch(searchQuery);
+    if (!query) {
+      return list;
+    }
+
+    return list.filter((request) => {
+      const haystack = [
+        request.name,
+        request.email,
+        request.major,
+        request.academicYear,
+      ]
+        .join(" ")
+        .toLowerCase();
+      return haystack.includes(query);
+    });
+  }, [activeTab, requestGroups, searchQuery]);
+
+  const isConnectionsTab = activeTab === "connections";
 
   const isLoading =
     incomingLoading ||
@@ -186,7 +209,7 @@ export default function FriendRequests() {
       await refetchIncoming();
       await refetchOutgoing();
       await refetchConnections();
-    } catch (error) {
+    } catch {
       setActionError("Unable to accept this request right now.");
     } finally {
       setActioningId(null);
@@ -207,26 +230,40 @@ export default function FriendRequests() {
       await refetchIncoming();
       await refetchOutgoing();
       await refetchConnections();
-    } catch (error) {
+    } catch {
       setActionError("Unable to reject this request right now.");
     } finally {
       setActioningId(null);
     }
   };
 
+  const openProfile = (request) => {
+    setSelectedProfile({
+      id: request.otherUserId,
+      name: request.name,
+      email: request.email,
+      major: request.major,
+      academicYear: request.academicYear,
+    });
+  };
+
+  const handleMessage = (user) => {
+    localStorage.setItem("pendingChatUserId", user.id);
+    setSelectedProfile(null);
+    navigate("/chat");
+  };
+
   if (!userId) {
     return (
       <div className="requests-page">
         <div className="requests-shell">
-          <div className="requests-header-container">
+          <header className="requests-header-container">
             <h1 className="requests-title">
-              <span className="requests-title-icon">👥</span> Study Buddy
-              Requests
+              <Users size={32} aria-hidden="true" />
+              Study Buddy Requests
             </h1>
-            <p className="requests-subtitle">
-              Log in to view your buddy requests.
-            </p>
-          </div>
+            <p className="requests-subtitle">Log in to view your buddy requests.</p>
+          </header>
         </div>
       </div>
     );
@@ -235,103 +272,200 @@ export default function FriendRequests() {
   return (
     <div className="requests-page">
       <div className="requests-shell">
-        <div className="requests-header-container">
-          <h1 className="requests-title">
-            <span className="requests-title-icon">👥</span> Study Buddy Requests
-          </h1>
-          <p className="requests-subtitle">
-            Manage your study buddy connections
-          </p>
-        </div>
+        <header className="requests-header-container">
+          <div>
+            <h1 className="requests-title">
+              <Users size={32} aria-hidden="true" />
+              Study Buddy Requests
+            </h1>
+            <p className="requests-subtitle">Manage your study buddy connections</p>
+          </div>
+        </header>
 
-        <div className="requests-card">
+        <section className="requests-card" aria-label="Buddy requests">
           <div className="requests-controls">
-            <div className="requests-tabs">
+            <div className="requests-tabs" role="tablist" aria-label="Request views">
               {TABS.map((tab) => (
                 <button
                   key={tab.id}
                   type="button"
+                  role="tab"
+                  aria-selected={activeTab === tab.id}
                   className={`requests-tab ${activeTab === tab.id ? "active" : ""}`}
-                  onClick={() => setActiveTab(tab.id)}
+                  onClick={() => {
+                    setActiveTab(tab.id);
+                    setSearchQuery("");
+                  }}
                 >
                   {tab.label}
+                  <span className="requests-tab-count">
+                    {requestGroups[tab.id === "requests" ? "incoming" : tab.id === "sent" ? "outgoing" : "connections"].length}
+                  </span>
                 </button>
               ))}
             </div>
-            <div className="requests-search">
-              <span className="search-icon">🔍</span>
-              <input type="text" placeholder="Search....." />
-            </div>
+
+            <label className="requests-search">
+              <Search size={16} aria-hidden="true" />
+              <input
+                type="search"
+                placeholder="Search by name or email…"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                aria-label="Search buddies"
+              />
+            </label>
           </div>
 
-          <div className="requests-table-head">
+          <div
+            className={`requests-table-head ${isConnectionsTab ? "connections-layout" : ""}`}
+          >
             <span>Student</span>
+            {isConnectionsTab && <span>Email</span>}
             <span>Major</span>
-            <span>Availability</span>
-            <span>Status</span>
-            <span>Action</span>
+            <span>{isConnectionsTab ? "Year" : "Availability"}</span>
+            {!isConnectionsTab && <span>Status</span>}
+            <span>{isConnectionsTab ? "Actions" : "Action"}</span>
           </div>
 
           {isLoading ? (
-            <p className="requests-empty">Loading requests...</p>
+            <p className="requests-empty" role="status">
+              Loading requests…
+            </p>
           ) : hasError ? (
-            <p className="requests-empty">Unable to load requests right now.</p>
+            <p className="requests-empty" role="alert">
+              Unable to load requests right now.
+            </p>
           ) : visibleRequests.length === 0 ? (
-            <p className="requests-empty">No requests to show.</p>
+            <p className="requests-empty" role="status">
+              {searchQuery ? "No matches for your search." : "No requests to show."}
+            </p>
           ) : (
-            visibleRequests.map((request) => (
-              <div key={request.id} className="requests-row">
-                <div className="requests-student">
-                  <div className="requests-avatar">
-                    <img
-                      src={`https://api.dicebear.com/7.x/notionists/svg?seed=${request.name}`}
-                      alt="avatar"
-                    />
-                  </div>
-                  <div>
-                    <div className="requests-name">{request.name}</div>
-                  </div>
-                </div>
-                <div className="requests-major">{request.major}</div>
-                <div className="requests-availability">
-                  {request.academicYear !== "Year not set"
-                    ? request.academicYear
-                    : "Flexible"}
-                </div>
-                <div className={`requests-status-col ${request.status}`}>
-                  {STATUS_LABELS[request.status]}
-                </div>
-                <div className="requests-actions">
-                  {activeTab === "requests" && request.status === "pending" ? (
-                    <>
-                      <button
-                        type="button"
-                        className="requests-btn reject"
-                        onClick={() => handleReject(request)}
-                        disabled={actioningId === request.id}
-                      >
-                        Reject connection
-                      </button>
-                      <button
-                        type="button"
-                        className="requests-btn accept"
-                        onClick={() => handleAccept(request)}
-                        disabled={actioningId === request.id}
-                      >
-                        Accept connection
-                      </button>
-                    </>
-                  ) : (
-                    <span className="requests-muted">No action</span>
-                  )}
-                </div>
-              </div>
-            ))
-          )}
-        </div>
+            <ul className="requests-list">
+              {visibleRequests.map((request) => (
+                <li key={request.id}>
+                  <div
+                    className={`requests-row ${isConnectionsTab ? "connections-layout clickable" : ""}`}
+                    {...(isConnectionsTab
+                      ? {
+                          role: "button",
+                          tabIndex: 0,
+                          onClick: () => openProfile(request),
+                          onKeyDown: (e) => {
+                            if (e.key === "Enter" || e.key === " ") {
+                              e.preventDefault();
+                              openProfile(request);
+                            }
+                          },
+                        }
+                      : {})}
+                  >
+                    <div className="requests-student">
+                      <UserAvatar
+                        userId={request.otherUserId}
+                        name={request.name}
+                        avatarUrl={request.avatarUrl}
+                        size={44}
+                        className="requests-avatar-img"
+                      />
+                      <div>
+                        <div className="requests-name">{request.name}</div>
+                        {isConnectionsTab && (
+                          <span className="requests-hint">View profile</span>
+                        )}
+                      </div>
+                    </div>
 
-        {actionError && <p className="requests-error">{actionError}</p>}
+                    {isConnectionsTab ? (
+                      <div className="requests-email" title={request.email}>
+                        <Mail size={14} aria-hidden="true" />
+                        <span>{request.email || "No email"}</span>
+                      </div>
+                    ) : null}
+
+                    <div className="requests-major">{request.major}</div>
+                    <div className="requests-availability">
+                      {request.academicYear !== "Year not set"
+                        ? request.academicYear
+                        : "Flexible"}
+                    </div>
+
+                    {!isConnectionsTab && (
+                      <div className={`requests-status-col ${request.status}`}>
+                        {STATUS_LABELS[request.status]}
+                      </div>
+                    )}
+
+                    <div
+                      className="requests-actions"
+                      onClick={(e) => e.stopPropagation()}
+                      onKeyDown={(e) => e.stopPropagation()}
+                    >
+                      {isConnectionsTab ? (
+                        <>
+                          <button
+                            type="button"
+                            className="requests-btn message"
+                            onClick={() => handleMessage({ id: request.otherUserId, name: request.name })}
+                            aria-label={`Message ${request.name}`}
+                          >
+                            <MessageSquare size={14} aria-hidden="true" />
+                            Message
+                          </button>
+                          <button
+                            type="button"
+                            className="requests-btn view"
+                            onClick={() => openProfile(request)}
+                          >
+                            View profile
+                          </button>
+                        </>
+                      ) : activeTab === "requests" && request.status === "pending" ? (
+                        <>
+                          <button
+                            type="button"
+                            className="requests-btn reject"
+                            onClick={() => handleReject(request)}
+                            disabled={actioningId === request.id}
+                          >
+                            Decline
+                          </button>
+                          <button
+                            type="button"
+                            className="requests-btn accept"
+                            onClick={() => handleAccept(request)}
+                            disabled={actioningId === request.id}
+                          >
+                            Accept
+                          </button>
+                        </>
+                      ) : (
+                        <span className="requests-muted">
+                          {STATUS_LABELS[request.status]}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        {actionError && (
+          <p className="requests-error" role="alert">
+            {actionError}
+          </p>
+        )}
       </div>
+
+      {selectedProfile && (
+        <BuddyProfileModal
+          user={selectedProfile}
+          onClose={() => setSelectedProfile(null)}
+          onMessage={isConnectionsTab ? handleMessage : undefined}
+        />
+      )}
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import React from "react";
+import { getAvatarUrl } from "../utils/avatar";
 import "./Buddycard.css";
 
 const BuddyCard = ({
@@ -9,13 +10,15 @@ const BuddyCard = ({
   courses,
   avatarSrc,
   avatarAlt,
+  userId,
   onConnect,
 }) => {
   const displayCourses = Array.isArray(courses)
     ? courses.filter(Boolean).join(", ")
     : courses;
-  const safeAvatar = avatarSrc || "/avatar-fadi.svg";
-  const safeAlt = avatarAlt || "Student avatar";
+  const safeAvatar =
+    avatarSrc || getAvatarUrl({ userId, name: name || avatarAlt });
+  const safeAlt = avatarAlt || name || "Student avatar";
 
   return (
     <div className="buddy-card">

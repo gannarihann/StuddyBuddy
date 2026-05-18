@@ -6,14 +6,10 @@ import BuddyCard from "../components/BuddyCard";
 import API_CONFIG from "../config/api";
 import { GET_ALL_USERS } from "../graphql/queries/user";
 import { GET_ALL_PROFILES } from "../graphql/queries/profiles";
+import { getAvatarUrl } from "../utils/avatar";
 import "./LandingPage.css";
 
 const PROFILE_GRAPHQL = API_CONFIG.PROFILE_SERVICE;
-const AVATAR_POOL = [
-  "/avatar-fadi.svg",
-  "/avatar-sofyan.svg",
-  "/avatar-tala.svg",
-];
 
 const placeholderBuddies = [
   {
@@ -24,7 +20,7 @@ const placeholderBuddies = [
     year: "3rd Year",
     studyStyle: "Group-focused",
     courses: ["Algorithms", "Databases"],
-    avatarSrc: "/avatar-fadi.svg",
+    avatarSrc: getAvatarUrl({ userId: "placeholder-1", name: "Rahma" }),
     avatarAlt: "Rahma avatar",
   },
   {
@@ -35,7 +31,7 @@ const placeholderBuddies = [
     year: "2nd Year",
     studyStyle: "Project-driven",
     courses: ["Web Dev", "UI/UX"],
-    avatarSrc: "/avatar-sofyan.svg",
+    avatarSrc: getAvatarUrl({ userId: "placeholder-2", name: "Omar" }),
     avatarAlt: "Omar avatar",
   },
   {
@@ -46,7 +42,7 @@ const placeholderBuddies = [
     year: "4th Year",
     studyStyle: "Morning study sessions",
     courses: ["Networks", "Security"],
-    avatarSrc: "/avatar-tala.svg",
+    avatarSrc: getAvatarUrl({ userId: "placeholder-3", name: "Layla" }),
     avatarAlt: "Layla avatar",
   },
 ];
@@ -87,7 +83,11 @@ const LandingPage = () => {
         year: profile.academicYear,
         studyStyle: profile.preferences?.style,
         courses,
-        avatarSrc: AVATAR_POOL[index % AVATAR_POOL.length],
+        avatarSrc: getAvatarUrl({
+          userId: profile.userId,
+          name: user.name,
+          avatarUrl: profile.avatarUrl,
+        }),
         avatarAlt: `${user.name} avatar`,
       });
 
@@ -173,6 +173,7 @@ const LandingPage = () => {
                       courses={buddy.courses}
                       avatarSrc={buddy.avatarSrc}
                       avatarAlt={buddy.avatarAlt}
+                      userId={buddy.userId}
                     />
                   </Link>
                 ))
