@@ -14,7 +14,8 @@ import {
 import { 
   prisma, 
   calculateCompatibility, 
-  generateAndStoreRecommendations 
+  generateAndStoreRecommendations,
+  normalizeCachedUserData,
 } from './matchingService.js';
 
 dotenv.config();
@@ -22,27 +23,29 @@ dotenv.config();
 const PORT = process.env.PORT || 4003;
 
 async function cacheUserData(userId, data) {
+  const normalized = normalizeCachedUserData({ id: userId, ...data });
+
   return prisma.cachedUserData.upsert({
     where: { id: userId },
     update: {
-      courses: data.courses || [],
-      topics: data.topics || [],
-      studyPace: data.studyPace,
-      studyMode: data.studyMode,
-      groupSize: data.groupSize,
-      studyStyle: data.studyStyle,
-      availability: data.availability ?? [],
+      courses: normalized.courses,
+      topics: normalized.topics,
+      studyPace: normalized.studyPace,
+      studyMode: normalized.studyMode,
+      groupSize: normalized.groupSize,
+      studyStyle: normalized.studyStyle,
+      availability: normalized.availability ?? [],
       lastUpdated: new Date(),
     },
     create: {
       id: userId,
-      courses: data.courses || [],
-      topics: data.topics || [],
-      studyPace: data.studyPace,
-      studyMode: data.studyMode,
-      groupSize: data.groupSize,
-      studyStyle: data.studyStyle,
-      availability: data.availability ?? [],
+      courses: normalized.courses,
+      topics: normalized.topics,
+      studyPace: normalized.studyPace,
+      studyMode: normalized.studyMode,
+      groupSize: normalized.groupSize,
+      studyStyle: normalized.studyStyle,
+      availability: normalized.availability ?? [],
     },
   });
 }

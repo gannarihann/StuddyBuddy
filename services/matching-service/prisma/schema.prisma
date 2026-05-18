@@ -27,10 +27,10 @@ model CachedUserData {
   id           String   @id @map("user_id")
   courses      String[]
   topics       String[]
-  studyPace    String   @map("study_pace")
-  studyMode    String   @map("study_mode")
-  groupSize    Int      @map("group_size")
-  studyStyle   String   @map("study_style")
+  studyPace    String?  @map("study_pace")
+  studyMode    String?  @map("study_mode")
+  groupSize    Int?     @map("group_size")
+  studyStyle   String?  @map("study_style")
   availability Json
   lastUpdated  DateTime @default(now()) @map("last_updated")
 

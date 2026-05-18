@@ -5,22 +5,47 @@ const prisma = new PrismaClient();
 
 export const WEIGHTS = MATCHING_WEIGHTS;
 
+const DEFAULT_GROUP_SIZE = 2;
+const DEFAULT_STUDY_PACE = "Medium";
+const DEFAULT_STUDY_MODE = "Online";
 
+export function normalizeCachedUserData(data) {
+  if (!data) {
+    return data;
+  }
+
+  return {
+    ...data,
+    courses: data.courses || [],
+    topics: data.topics || [],
+    studyPace: data.studyPace || DEFAULT_STUDY_PACE,
+    studyMode: data.studyMode || DEFAULT_STUDY_MODE,
+    groupSize: data.groupSize ?? DEFAULT_GROUP_SIZE,
+    studyStyle: data.studyStyle || "",
+    availability: data.availability ?? [],
+  };
+}
 
 export async function calculateCompatibility(userId, candidateData) {
-  const cachedUser = await prisma.cachedUserData.findUnique({
+  const cachedRow = await prisma.cachedUserData.findUnique({
     where: { id: userId },
   });
 
-  if (!cachedUser) {
+  if (!cachedRow) {
     return { score: 0, reasons: [] };
   }
+
+  const cachedUser = normalizeCachedUserData(cachedRow);
+  const normalizedCandidate = normalizeCachedUserData({
+    id: candidateData.id,
+    ...candidateData,
+  });
 
   let score = 0;
   const reasons = [];
 
   const sharedCourses =
-    candidateData.courses?.filter((course) =>
+    normalizedCandidate.courses?.filter((course) =>
       cachedUser.courses.includes(course)
     ) || [];
 
@@ -35,7 +60,7 @@ export async function calculateCompatibility(userId, candidateData) {
   }
 
   const sharedTopics =
-    candidateData.topics?.filter((topic) =>
+    normalizedCandidate.topics?.filter((topic) =>
       cachedUser.topics.includes(topic)
     ) || [];
 
@@ -51,7 +76,7 @@ export async function calculateCompatibility(userId, candidateData) {
 
   const overlapHours = calculateAvailabilityOverlap(
     cachedUser.availability,
-    candidateData.availability
+    normalizedCandidate.availability
   );
   const availabilityScore = Math.min(100, overlapHours * 20);
   score += (availabilityScore / 100) * WEIGHTS.OVERLAPPING_AVAILABILITY;
@@ -63,7 +88,7 @@ export async function calculateCompatibility(userId, candidateData) {
     });
   }
 
-  const preferencesMatch = checkPreferencesMatch(cachedUser, candidateData);
+  const preferencesMatch = checkPreferencesMatch(cachedUser, normalizedCandidate);
   if (preferencesMatch) {
     score += WEIGHTS.PREFERENCES_MATCH;
     reasons.push({
@@ -73,7 +98,10 @@ export async function calculateCompatibility(userId, candidateData) {
     });
   }
 
-  const styleMatch = cachedUser.studyStyle === candidateData.studyStyle;
+  const styleMatch =
+    cachedUser.studyStyle &&
+    normalizedCandidate.studyStyle &&
+    cachedUser.studyStyle === normalizedCandidate.studyStyle;
   if (styleMatch) {
     score += WEIGHTS.STUDY_STYLE;
     reasons.push({
@@ -124,9 +152,16 @@ function timeToMinutes(time) {
 }
 
 function checkPreferencesMatch(user1, user2) {
-  const paceMatch = user1.studyPace === user2.studyPace;
-  const modeMatch = user1.studyMode === user2.studyMode;
-  const groupSizeDiff = Math.abs(user1.groupSize - user2.groupSize) <= 1;
+  const paceMatch =
+    Boolean(user1.studyPace) &&
+    Boolean(user2.studyPace) &&
+    user1.studyPace === user2.studyPace;
+  const modeMatch =
+    Boolean(user1.studyMode) &&
+    Boolean(user2.studyMode) &&
+    user1.studyMode === user2.studyMode;
+  const groupSizeDiff =
+    Math.abs((user1.groupSize ?? DEFAULT_GROUP_SIZE) - (user2.groupSize ?? DEFAULT_GROUP_SIZE)) <= 1;
 
   return paceMatch && modeMatch && groupSizeDiff;
 }
@@ -200,15 +235,15 @@ async function fetchUserDataFromServices(userId) {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        query: `query GetProfile($userId: ID!) {
-          getUserProfile(userId: $userId) {
+        query: `query GetProfile($userId: String!) {
+          getProfile(userId: $userId) {
             courses { name }
-            topics
+            topics { name }
             preferences {
-              studyPace
-              studyMode
+              pace
+              mode
               groupSize
-              studyStyle
+              style
             }
           }
         }`,
@@ -219,14 +254,14 @@ async function fetchUserDataFromServices(userId) {
     const profileData = await profileResp.json();
     console.log(`[fetchUserDataFromServices] Profile response status: ${profileResp.status}`);
     
-    const profile = profileData?.data?.getUserProfile || {};
+    const profile = profileData?.data?.getProfile || {};
 
     // Fetch availability from availability-service (port 4002)
     const availResp = await fetch("http://availability-service:4002/graphql", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        query: `query GetAvailability($userId: ID!) {
+        query: `query GetAvailability($userId: String!) {
           getAvailability(userId: $userId) {
             dayOfWeek
             startTime
@@ -245,11 +280,11 @@ async function fetchUserDataFromServices(userId) {
     const userData = {
       id: userId,
       courses: profile.courses?.map(c => c.name) || [],
-      topics: profile.topics || [],
-      studyPace: profile.preferences?.studyPace || "moderate",
-      studyMode: profile.preferences?.studyMode || "online",
-      groupSize: profile.preferences?.groupSize || 2,
-      studyStyle: profile.preferences?.studyStyle || "collaborative",
+      topics: profile.topics?.map((t) => t.name) || [],
+      studyPace: profile.preferences?.pace || DEFAULT_STUDY_PACE,
+      studyMode: profile.preferences?.mode || DEFAULT_STUDY_MODE,
+      groupSize: profile.preferences?.groupSize ?? DEFAULT_GROUP_SIZE,
+      studyStyle: profile.preferences?.style || "",
       availability: availability.map(a => ({
         day: a.dayOfWeek,
         start: a.startTime,
@@ -271,10 +306,10 @@ async function fetchUserDataFromServices(userId) {
       id: userId,
       courses: [],
       topics: [],
-      studyPace: "moderate",
-      studyMode: "online",
-      groupSize: 2,
-      studyStyle: "collaborative",
+      studyPace: DEFAULT_STUDY_PACE,
+      studyMode: DEFAULT_STUDY_MODE,
+      groupSize: DEFAULT_GROUP_SIZE,
+      studyStyle: "",
       availability: [],
     };
   }
@@ -290,7 +325,7 @@ async function getAllCandidatesData(userId) {
 
   if (cachedCandidates.length > 0) {
     console.log(`[getAllCandidatesData] Found ${cachedCandidates.length} cached candidates`);
-    return cachedCandidates;
+    return cachedCandidates.map(normalizeCachedUserData);
   }
 
   console.log(`[getAllCandidatesData] No cached candidates, trying to fetch from services...`);
@@ -323,7 +358,7 @@ async function getAllCandidatesData(userId) {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        query: `query GetAllProfiles { getAllProfiles { userId courses { name } topics preferences { studyPace studyMode groupSize studyStyle } } }`,
+        query: `query GetAllProfiles { getAllProfiles { userId courses { name } topics { name } preferences { pace mode groupSize style } } }`,
       }),
     });
 
@@ -334,11 +369,11 @@ async function getAllCandidatesData(userId) {
       .map(p => ({
         id: p.userId,
         courses: p.courses?.map(c => c.name) || [],
-        topics: p.topics || [],
-        studyPace: p.preferences?.studyPace || "moderate",
-        studyMode: p.preferences?.studyMode || "online",
-        groupSize: p.preferences?.groupSize || 2,
-        studyStyle: p.preferences?.studyStyle || "collaborative",
+        topics: p.topics?.map((t) => t.name) || [],
+        studyPace: p.preferences?.pace || DEFAULT_STUDY_PACE,
+        studyMode: p.preferences?.mode || DEFAULT_STUDY_MODE,
+        groupSize: p.preferences?.groupSize ?? DEFAULT_GROUP_SIZE,
+        studyStyle: p.preferences?.style || "",
         availability: [],
       }));
 
@@ -358,7 +393,7 @@ async function getAllUsersFromDatabase() {
   try {
     const users = await prisma.cachedUserData.findMany();
     console.log(`[getAllUsersFromDatabase] Found ${users.length} cached users in DB`);
-    return users;
+    return users.map(normalizeCachedUserData);
   } catch (error) {
     console.error(`[getAllUsersFromDatabase] ERROR:`, error.message);
     return [];
@@ -373,9 +408,11 @@ export async function generateAndStoreRecommendations(userId) {
     where: { id: userId },
   });
 
-  if (!userData) {
+  if (userData) {
+    userData = normalizeCachedUserData(userData);
+  } else {
     console.log(`[generateAndStoreRecommendations] No cached data for user, fetching from services...`);
-    userData = await fetchUserDataFromServices(userId);
+    userData = normalizeCachedUserData(await fetchUserDataFromServices(userId));
   }
 
   console.log(`[generateAndStoreRecommendations] User data ready:`, {
@@ -395,6 +432,7 @@ export async function generateAndStoreRecommendations(userId) {
     console.log(`[generateAndStoreRecommendations] No cached candidates, trying service fetch...`);
     allCandidates = await getAllCandidatesData(userId);
   } else {
+    allCandidates = allCandidates.map(normalizeCachedUserData);
     console.log(`[generateAndStoreRecommendations] Using ${allCandidates.length} cached candidates`);
   }
 
