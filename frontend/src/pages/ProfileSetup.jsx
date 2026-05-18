@@ -2,7 +2,8 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { gql } from "@apollo/client";
 import { useMutation } from "@apollo/client/react";
-//import { profileClient } from "../main";
+import CourseAutocomplete from "../components/CourseAutocomplete";
+import { MAJOR_OPTIONS } from "../constants/majors";
 import "./ProfileSetup.css";
 
 const academicYears = [
@@ -59,10 +60,12 @@ export default function ProfileSetup() {
   const [form, setForm] = useState({
     major: "",
     academicYear: "",
-    courses: [""], // Start with one empty input
+    bio: "",
+    courses: [""],
     studyTopics: [""],
   });
   const [yearOpen, setYearOpen] = useState(false);
+  const [majorOpen, setMajorOpen] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -83,13 +86,19 @@ export default function ProfileSetup() {
         return;
       }
 
+      if (!form.major) {
+        setError("Please choose your major.");
+        setLoading(false);
+        return;
+      }
+
       // Create profile
       const { data } = await createProfile({
         variables: {
           userId,
           major: form.major,
           academicYear: form.academicYear,
-          bio: "",
+          bio: form.bio.trim(),
         },
       });
 
@@ -195,13 +204,33 @@ export default function ProfileSetup() {
           <form onSubmit={handleSave} className="ps-form">
             <div className="ps-field">
               <label>Major</label>
-              <input
-                type="text"
-                placeholder="Enter your Major"
-                value={form.major}
-                onChange={(e) => setForm({ ...form, major: e.target.value })}
-                required
-              />
+              <div className="ps-dropdown-wrapper">
+                <button
+                  type="button"
+                  className="ps-dropdown-btn"
+                  onClick={() => setMajorOpen(!majorOpen)}
+                >
+                  <span style={{ color: form.major ? "#555" : "#aaa" }}>
+                    {form.major || "Choose your Major"}
+                  </span>
+                  <span className="ps-arrow">▾</span>
+                </button>
+                {majorOpen && (
+                  <ul className="ps-dropdown-list">
+                    {MAJOR_OPTIONS.map((major) => (
+                      <li
+                        key={major}
+                        onClick={() => {
+                          setForm({ ...form, major });
+                          setMajorOpen(false);
+                        }}
+                      >
+                        {major}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
             </div>
 
             <div className="ps-field">
@@ -240,11 +269,10 @@ export default function ProfileSetup() {
               <div className="input-list">
                 {form.courses.map((course, index) => (
                   <div key={index} className="input-item">
-                    <input
-                      type="text"
-                      placeholder="Enter a course"
+                    <CourseAutocomplete
                       value={course}
-                      onChange={(e) => handleCourseChange(index, e.target.value)}
+                      onChange={(value) => handleCourseChange(index, value)}
+                      listId={`course-setup-${index}`}
                     />
                     {form.courses.length > 1 && (
                       <button
@@ -289,6 +317,17 @@ export default function ProfileSetup() {
                   +
                 </button>
               </div>
+            </div>
+
+            <div className="ps-field">
+              <label>Bio</label>
+              <textarea
+                rows={4}
+                placeholder="Tell others about yourself, your study goals, and what you're looking for in a buddy..."
+                value={form.bio}
+                onChange={(e) => setForm({ ...form, bio: e.target.value })}
+                required
+              />
             </div>
 
             <button type="submit" className="ps-save-btn" disabled={loading}>

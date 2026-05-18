@@ -14,8 +14,10 @@ const prisma = new PrismaClient();
 app.use(cors());
 app.use(express.json());
 
-// Initialize Kafka
-kafka.initKafka();
+// Initialize Kafka (optional — service runs without it)
+kafka.initKafka().catch((err) => {
+  console.warn('[availability-service] Kafka init skipped:', err.message);
+});
 
 // GraphQL Schema
 const typeDefs = `
@@ -69,30 +71,45 @@ const isTimeOverlap = (start1, end1, start2, end2) => {
   return s1 < e2 && s2 < e1;
 };
 
+const serializeAvailability = (slot) => ({
+  ...slot,
+  createdAt: slot.createdAt instanceof Date ? slot.createdAt.toISOString() : slot.createdAt,
+  updatedAt: slot.updatedAt instanceof Date ? slot.updatedAt.toISOString() : slot.updatedAt,
+});
+
+const canModifyAvailability = (context, userId) => {
+  if (!context.userId) {
+    return true;
+  }
+  return String(context.userId) === String(userId);
+};
+
 // Resolvers
 const resolvers = {
   Query: {
     getAvailability: async (_, { userId }) => {
       try {
-        return await prisma.availability.findMany({
+        const rows = await prisma.availability.findMany({
           where: { userId },
-          orderBy: { dayOfWeek: 'asc' },
+          orderBy: [{ dayOfWeek: 'asc' }, { startTime: 'asc' }],
         });
+        return rows.map(serializeAvailability);
       } catch (err) {
-        console.error('Error fetching availability:', err);
-        throw new Error('Failed to fetch availability');
+        console.error('[availability-service] getAvailability failed:', err.message, err.stack);
+        throw new Error(`Failed to fetch availability: ${err.message}`);
       }
     },
 
     getAvailabilityByDay: async (_, { userId, dayOfWeek }) => {
       try {
-        return await prisma.availability.findMany({
+        const rows = await prisma.availability.findMany({
           where: { userId, dayOfWeek },
           orderBy: { startTime: 'asc' },
         });
+        return rows.map(serializeAvailability);
       } catch (err) {
-        console.error('Error fetching availability by day:', err);
-        throw new Error('Failed to fetch availability by day');
+        console.error('[availability-service] getAvailabilityByDay failed:', err.message);
+        throw new Error(`Failed to fetch availability by day: ${err.message}`);
       }
     },
 
@@ -122,8 +139,7 @@ const resolvers = {
       context
     ) => {
       try {
-        // Verify user is authenticated
-        if (!context.userId) {
+        if (!canModifyAvailability(context, userId)) {
           throw new Error('Unauthorized');
         }
 
@@ -152,7 +168,6 @@ const resolvers = {
           },
         });
 
-        // Publish event to Kafka
         await kafka.publishAvailabilityEvent('AvailabilityCreated', {
           userId,
           availabilityId: availability.id,
@@ -161,7 +176,7 @@ const resolvers = {
           endTime,
         });
 
-        return availability;
+        return serializeAvailability(availability);
       } catch (err) {
         console.error('Error creating availability:', err);
         throw err;
@@ -174,8 +189,7 @@ const resolvers = {
       context
     ) => {
       try {
-        // Verify user is authenticated
-        if (!context.userId) {
+        if (!canModifyAvailability(context, userId)) {
           throw new Error('Unauthorized');
         }
 
@@ -208,7 +222,6 @@ const resolvers = {
           },
         });
 
-        // Publish event to Kafka
         await kafka.publishAvailabilityEvent('AvailabilityUpdated', {
           userId,
           availabilityId: id,
@@ -218,7 +231,7 @@ const resolvers = {
           endTime,
         });
 
-        return updated;
+        return serializeAvailability(updated);
       } catch (err) {
         console.error('Error updating availability:', err);
         throw err;
@@ -227,8 +240,7 @@ const resolvers = {
 
     deleteAvailability: async (_, { id, userId }, context) => {
       try {
-        // Verify user is authenticated
-        if (!context.userId) {
+        if (!canModifyAvailability(context, userId)) {
           throw new Error('Unauthorized');
         }
 
@@ -245,15 +257,10 @@ const resolvers = {
           where: { id },
         });
 
-        // Publish event to Kafka
-        try {
         await kafka.publishAvailabilityEvent('AvailabilityDeleted', {
           userId,
           availabilityId: id,
         });
-        } catch (e) {
-        console.error("Kafka failed", e);
-      }
 
         return true;
       } catch (err) {

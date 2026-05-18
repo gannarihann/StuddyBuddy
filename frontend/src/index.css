@@ -128,3 +128,91 @@ img {
 p {
   margin: 0;
 }
+
+.course-autocomplete input {
+  width: 100%;
+}
+
+.course-suggestions-dropdown {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 20;
+  margin: 0;
+  padding: 0.25rem 0;
+  list-style: none;
+  background: #fff;
+  border: 1px solid #d8d2c8;
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.course-suggestions-dropdown li button {
+  width: 100%;
+  text-align: left;
+  border: none;
+  background: transparent;
+  padding: 0.55rem 0.85rem;
+  cursor: pointer;
+  font: inherit;
+}
+
+.course-suggestions-dropdown li button:hover {
+  background: #f3efe8;
+}
+
+.course-suggestion-muted {
+  padding: 0.55rem 0.85rem;
+  color: #7a7168;
+  font-size: 0.85rem;
+}
+
+.find-buddy-username-panel {
+  margin-bottom: 1rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+.find-buddy-username-panel h3 {
+  margin: 0 0 0.35rem;
+  font-size: 1rem;
+}
+
+.find-buddy-username-hint {
+  margin-bottom: 0.65rem;
+  font-size: 0.85rem;
+  color: #5a6a7a;
+}
+
+.find-buddy-username-results {
+  list-style: none;
+  margin: 0.65rem 0 0;
+  padding: 0;
+}
+
+.find-buddy-username-results li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.45rem 0;
+}
+
+.find-buddy-username-results button {
+  border: none;
+  background: #1b2a3b;
+  color: #fff;
+  border-radius: 999px;
+  padding: 0.35rem 0.75rem;
+  cursor: pointer;
+  font-size: 0.8rem;
+}
+
+.find-buddy-username-empty {
+  margin-top: 0.5rem;
+  font-size: 0.85rem;
+  color: #7a7168;
+}

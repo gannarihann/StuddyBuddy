@@ -1,189 +1,132 @@
 const { Kafka } = require("kafkajs");
 require("dotenv").config();
 
-const validateKafkaConfig = () => {
+let kafkaEnabled = false;
+let producer = null;
+
+function loadKafkaConfig() {
   const brokers = process.env.KAFKA_BROKERS?.trim();
   const username = process.env.KAFKA_USERNAME?.trim();
   const password = process.env.KAFKA_PASSWORD?.trim();
 
-  if (!brokers) {
-    throw new Error(
-      "KAFKA_BROKERS environment variable is required (comma-separated: host1:9092,host2:9092)"
+  if (!brokers || !username || !password) {
+    console.warn(
+      "[availability-service] Kafka disabled: set KAFKA_BROKERS, KAFKA_USERNAME, and KAFKA_PASSWORD to enable events"
     );
+    return null;
   }
 
-  if (!username || !password) {
-    throw new Error(
-      "KAFKA_USERNAME and KAFKA_PASSWORD environment variables are required for Aiven"
-    );
+  const brokerList = brokers
+    .split(",")
+    .map((b) => b.trim())
+    .filter(Boolean);
+
+  if (brokerList.length === 0) {
+    console.warn("[availability-service] Kafka disabled: no valid brokers in KAFKA_BROKERS");
+    return null;
   }
 
-  return { brokers, username, password };
-};
-
-const { brokers: brokerString, username, password } = validateKafkaConfig();
-const brokers = brokerString
-  .split(",")
-  .map((b) => b.trim())
-  .filter(Boolean);
-
-if (brokers.length === 0) {
-  throw new Error("No valid brokers found after parsing KAFKA_BROKERS");
+  return { brokerList, username, password };
 }
 
-const kafka = new Kafka({
-  clientId: "availability-service",
-  brokers,
+const kafkaConfig = loadKafkaConfig();
 
-  ssl: true,
-  sasl: {
-    mechanism: "plain",
-    username,
-    password,
-  },
+if (kafkaConfig) {
+  const kafka = new Kafka({
+    clientId: "availability-service",
+    brokers: kafkaConfig.brokerList,
+    ssl: true,
+    sasl: {
+      mechanism: "plain",
+      username: kafkaConfig.username,
+      password: kafkaConfig.password,
+    },
+    retry: {
+      initialRetryTime: 300,
+      retries: 8,
+      maxRetryTime: 30000,
+      multiplier: 2,
+    },
+  });
 
-  // Retry configuration
-  retry: {
-    initialRetryTime: 300,
-    retries: 8,
-    maxRetryTime: 30000,
-    multiplier: 2,
-  },
-});
-
-// ✅ FIX: producer was never instantiated
-const producer = kafka.producer();
+  producer = kafka.producer();
+}
 
 const connectProducer = async () => {
-  let retries = 10;
+  if (!producer) {
+    return;
+  }
+
+  let retries = 5;
 
   while (retries > 0) {
     try {
       await producer.connect();
-      console.log("✅ Kafka Producer Connected (availability-service)");
+      kafkaEnabled = true;
+      console.log("Kafka producer connected (availability-service)");
       return;
     } catch (err) {
-      retries--;
-      console.log(
-        `⏳ Producer not ready, retrying in 5s... (${retries} retries left)`
+      retries -= 1;
+      console.warn(
+        `[availability-service] Kafka connect failed (${retries} retries left):`,
+        err.message
       );
-      console.error(err.message);
-      await new Promise((res) => setTimeout(res, 5000));
-
-      if (retries === 0) {
-        console.error("❌ Producer failed to connect to Kafka after retries");
-        throw new Error("Failed to connect Kafka producer");
-      }
+      await new Promise((res) => setTimeout(res, 3000));
     }
   }
+
+  console.warn("[availability-service] Kafka unavailable; availability CRUD will continue without events");
 };
 
 const disconnectProducer = async () => {
+  if (!producer || !kafkaEnabled) {
+    return;
+  }
+
   try {
     await producer.disconnect();
-    console.log("✅ Kafka Producer Disconnected");
+    kafkaEnabled = false;
+    console.log("Kafka producer disconnected (availability-service)");
   } catch (err) {
-    console.error("Error disconnecting producer:", err.message);
-  }
-};
-
-// ============================================
-// PUBLISH EVENTS
-// ============================================
-const publishEvent = async (eventType, data) => {
-  try {
-    const message = {
-      eventName: eventType,
-      timestamp: new Date().toISOString(),
-      producerService: "availability-service",
-      correlationId: data.userId || "system",
-      payload: data,
-    };
-
-    await producer.send({
-      topic: "availability-events",
-      messages: [
-        {
-          key: data.userId || "availability-event",
-          value: JSON.stringify(message),
-          headers: {
-            "content-type": "application/json",
-            service: "availability-service",
-          },
-        },
-      ],
-    });
-
-    console.log("📤 Event published:", eventType);
-    return message;
-  } catch (err) {
-    console.error("Error publishing event:", err.message);
-    throw err;
+    console.error("[availability-service] Error disconnecting Kafka producer:", err.message);
   }
 };
 
 const publishAvailabilityEvent = async (eventType, data) => {
+  if (!producer || !kafkaEnabled) {
+    return null;
+  }
+
+  const message = {
+    eventName: eventType,
+    timestamp: new Date().toISOString(),
+    producerService: "availability-service",
+    correlationId: data.userId || "system",
+    payload: data,
+  };
+
   try {
-    const message = {
-      eventName: eventType,
-      timestamp: new Date().toISOString(),
-      producerService: "availability-service",
-      correlationId: data.userId || "system",
-      payload: data,
-    };
-
-    // Publish to event-specific topic
     await producer.send({
-      topic: eventType,
+      topic: "study-events",
       messages: [
         {
           key: data.userId || "availability-event",
           value: JSON.stringify(message),
-          headers: {
-            "content-type": "application/json",
-            service: "availability-service",
-          },
         },
       ],
     });
-
-    // Also publish to shared topic
-    await producer.send({
-      topic: "availability-events",
-      messages: [
-        {
-          key: data.userId || "availability-event",
-          value: JSON.stringify(message),
-          headers: {
-            "content-type": "application/json",
-            service: "availability-service",
-          },
-        },
-      ],
-    });
-
-    console.log("📤 Availability event published:", eventType);
     return message;
   } catch (err) {
-    console.error("Error publishing availability event:", err.message);
-    throw err;
+    console.error(`[availability-service] Kafka publish failed (${eventType}):`, err.message);
+    return null;
   }
 };
 
-// ============================================
-// INITIALIZATION & CLEANUP
-// ============================================
 const initKafka = connectProducer;
-
 const closeKafka = disconnectProducer;
 
 module.exports = {
-  kafka,
-  producer,
-  connectProducer,
-  disconnectProducer,
   initKafka,
   closeKafka,
-  publishEvent,
   publishAvailabilityEvent,
 };

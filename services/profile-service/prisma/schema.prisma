@@ -14,6 +14,7 @@ model Profile {
   major          String?
   academicYear   String?
   bio            String?
+  avatarUrl      String?
 
   courses        Course[]
   topics         Topic[]

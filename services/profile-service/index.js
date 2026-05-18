@@ -32,6 +32,7 @@ const typeDefs = gql`
     major: String
     academicYear: String
     bio: String
+    avatarUrl: String
     courses: [Course]
     topics: [Topic]
     preferences: Preference
@@ -39,7 +40,8 @@ const typeDefs = gql`
 
   type Query {
     getProfile(userId: String!): Profile
-    getAllProfiles: [Profile] # Add this line
+    getAllProfiles: [Profile]
+    getCourseSuggestions(query: String): [String!]!
     getCourses(profileId: String!): [Course]
     getTopics(profileId: String!): [Topic]
     getPreference(profileId: String!): Preference
@@ -51,6 +53,7 @@ const typeDefs = gql`
       major: String
       academicYear: String
       bio: String
+      avatarUrl: String
     ): Profile
 
     updateProfile(
@@ -58,6 +61,7 @@ const typeDefs = gql`
       major: String
       academicYear: String
       bio: String
+      avatarUrl: String
     ): Profile
 
     addCourse(profileId: String!, name: String!): Course
@@ -111,6 +115,27 @@ const resolvers = {
           preferences: true,
         },
       });
+    },
+
+    getCourseSuggestions: async (_, { query }) => {
+      const where = query?.trim()
+        ? {
+            name: {
+              contains: query.trim(),
+              mode: "insensitive",
+            },
+          }
+        : undefined;
+
+      const courses = await prisma.course.findMany({
+        where,
+        select: { name: true },
+        orderBy: { name: "asc" },
+        take: 50,
+      });
+
+      const unique = [...new Set(courses.map((course) => course.name.trim()).filter(Boolean))];
+      return unique.slice(0, 20);
     },
     getPreference: async (_, { profileId }) => {
       return prisma.preference.findUnique({
@@ -445,9 +470,14 @@ async function startServer() {
   });
 
   await server.start();
-  await connectKafka();
 
-  server.applyMiddleware({ app });
+  try {
+    await connectKafka();
+  } catch (err) {
+    console.warn("[profile-service] Kafka init skipped:", err.message);
+  }
+
+  server.applyMiddleware({ app, cors: true });
 
   const PORT = process.env.PORT || 4006;
 

@@ -5,26 +5,13 @@ import {
   InMemoryCache,
   ApolloLink,
   HttpLink,
+  from,
 } from "@apollo/client";
+import { onError } from "@apollo/client/link/error";
 import { ApolloProvider } from "@apollo/client/react";
 import App from "./App";
 import "./index.css";
 
-/* =========================
-   Debug ENV Vars
-========================= */
-console.log("🔍 ENV VARS CHECK:");
-console.log("VITE_USER_URL:", import.meta.env.VITE_USER_URL);
-console.log("VITE_PROFILE_URL:", import.meta.env.VITE_PROFILE_URL);
-console.log("VITE_SESSION_URL:", import.meta.env.VITE_SESSION_URL);
-console.log("VITE_NOTIFICATION_URL:", import.meta.env.VITE_NOTIFICATION_URL);
-console.log("VITE_MATCHING_URL:", import.meta.env.VITE_MATCHING_URL);
-console.log("VITE_MESSAGING_URL:", import.meta.env.VITE_MESSAGING_URL);
-console.log("VITE_AVAILABILITY_URL:", import.meta.env.VITE_AVAILABILITY_URL);
-
-/* =========================
-   Service URLs
-========================= */
 const userServiceUrl = import.meta.env.VITE_USER_URL || "http://localhost:4001/graphql";
 const profileServiceUrl = import.meta.env.VITE_PROFILE_URL || "http://localhost:4006/graphql";
 const sessionServiceUrl = import.meta.env.VITE_SESSION_URL || "http://localhost:4007/graphql";
@@ -33,29 +20,16 @@ const matchingServiceUrl = import.meta.env.VITE_MATCHING_URL || "http://localhos
 const messagingServiceUrl = import.meta.env.VITE_MESSAGING_URL || "http://localhost:4008/graphql";
 const availabilityServiceUrl = import.meta.env.VITE_AVAILABILITY_URL || "http://localhost:4002/graphql";
 
-console.log("🔍 RESOLVED SERVICE URLS:");
-console.log("User:", userServiceUrl);
-console.log("Profile:", profileServiceUrl);
-console.log("Session:", sessionServiceUrl);
-console.log("Notification:", notificationServiceUrl);
-console.log("Matching:", matchingServiceUrl);
-console.log("Messaging:", messagingServiceUrl);
-console.log("Availability:", availabilityServiceUrl);
+const serviceLinks = {
+  user: new HttpLink({ uri: userServiceUrl }),
+  profile: new HttpLink({ uri: profileServiceUrl }),
+  session: new HttpLink({ uri: sessionServiceUrl }),
+  notification: new HttpLink({ uri: notificationServiceUrl }),
+  matching: new HttpLink({ uri: matchingServiceUrl }),
+  messaging: new HttpLink({ uri: messagingServiceUrl }),
+  availability: new HttpLink({ uri: availabilityServiceUrl }),
+};
 
-/* =========================
-   HTTP Links
-========================= */
-const userServiceLink = new HttpLink({ uri: userServiceUrl });
-const profileServiceLink = new HttpLink({ uri: profileServiceUrl });
-const sessionServiceLink = new HttpLink({ uri: sessionServiceUrl });
-const notificationServiceLink = new HttpLink({ uri: notificationServiceUrl });
-const matchingServiceLink = new HttpLink({ uri: matchingServiceUrl });
-const messagingServiceLink = new HttpLink({ uri: messagingServiceUrl });
-const availabilityServiceLink = new HttpLink({ uri: availabilityServiceUrl });
-
-/* =========================
-   Operation Names
-========================= */
 const sessionOperations = [
   "CreateStudySession",
   "RespondToSessionInvitation",
@@ -96,6 +70,7 @@ const profileOperations = [
   "UpdateTopic",
   "DeleteTopic",
   "GetAllProfiles",
+  "GetCourseSuggestions",
 ];
 
 const matchingOperations = [
@@ -107,6 +82,14 @@ const matchingOperations = [
   "GetPendingMatches",
   "AcceptMatch",
   "RejectMatch",
+  "GetRecommendations",
+  "GenerateRecommendations",
+  "CreateBuddyRequest",
+  "AcceptBuddyRequest",
+  "RejectBuddyRequest",
+  "GetIncomingBuddyRequests",
+  "GetOutgoingBuddyRequests",
+  "GetConnections",
 ];
 
 const messagingOperations = [
@@ -114,65 +97,70 @@ const messagingOperations = [
   "SendMessage",
   "GetConversation",
   "GetConversations",
+  "GetConversationMessages",
+  "GetDirectConversation",
   "DeleteMessage",
   "MarkMessageAsRead",
+  "MarkMessagesAsRead",
+  "CreateConversation",
 ];
 
 const availabilityOperations = [
   "GetAvailability",
-  "SetAvailability",
+  "GetAvailabilityByDay",
+  "CreateAvailability",
   "UpdateAvailability",
   "DeleteAvailability",
+  "SetAvailability",
   "GetUserAvailability",
 ];
 
-/* =========================
-   Router Link
-========================= */
-const routerLink = new ApolloLink((operation) => {
-  const { operationName } = operation;
-  console.log("🔀 Routing operation:", operationName);
+function resolveServiceKey(operationName) {
+  if (sessionOperations.includes(operationName)) return "session";
+  if (notificationOperations.includes(operationName)) return "notification";
+  if (profileOperations.includes(operationName)) return "profile";
+  if (matchingOperations.includes(operationName)) return "matching";
+  if (messagingOperations.includes(operationName)) return "messaging";
+  if (availabilityOperations.includes(operationName)) return "availability";
+  return "user";
+}
 
-  if (sessionOperations.includes(operationName)) {
-    console.log("→ Session service");
-    return sessionServiceLink.request(operation);
+const contextUriLink = new ApolloLink((operation, forward) => {
+  const contextUri = operation.getContext().uri;
+  if (contextUri) {
+    return new HttpLink({ uri: contextUri }).request(operation);
   }
-  if (notificationOperations.includes(operationName)) {
-    console.log("→ Notification service");
-    return notificationServiceLink.request(operation);
-  }
-  if (profileOperations.includes(operationName)) {
-    console.log("→ Profile service");
-    return profileServiceLink.request(operation);
-  }
-  if (matchingOperations.includes(operationName)) {
-    console.log("→ Matching service");
-    return matchingServiceLink.request(operation);
-  }
-  if (messagingOperations.includes(operationName)) {
-    console.log("→ Messaging service");
-    return messagingServiceLink.request(operation);
-  }
-  if (availabilityOperations.includes(operationName)) {
-    console.log("→ Availability service");
-    return availabilityServiceLink.request(operation);
-  }
-
-  console.log("→ User service (default)");
-  return userServiceLink.request(operation);
+  return forward(operation);
 });
 
-/* =========================
-   Apollo Client
-========================= */
+const routerLink = new ApolloLink((operation, forward) => {
+  const serviceKey = resolveServiceKey(operation.operationName);
+  return serviceLinks[serviceKey].request(operation, forward);
+});
+
+const errorLink = onError(({ graphQLErrors, networkError, operation }) => {
+  if (graphQLErrors?.length) {
+    graphQLErrors.forEach((err) => {
+      console.error(
+        `[GraphQL:${operation.operationName}] ${err.message}`,
+        err.extensions || ""
+      );
+    });
+  }
+
+  if (networkError) {
+    console.error(
+      `[Network:${operation.operationName}] ${networkError.message}`,
+      networkError
+    );
+  }
+});
+
 const client = new ApolloClient({
-  link: routerLink,
+  link: from([errorLink, contextUriLink, routerLink]),
   cache: new InMemoryCache(),
 });
 
-/* =========================
-   Render App
-========================= */
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
     <ApolloProvider client={client}>

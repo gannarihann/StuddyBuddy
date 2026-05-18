@@ -49,7 +49,30 @@ async function isPairMatchedInMatchingDb(userId, otherUserId) {
 
     return rows.length > 0;
   } catch (err) {
-    console.error("Error checking matched users in matching DB:", err);
+    console.error("[messaging-service] match_recommendation lookup failed:", err.message);
+    return false;
+  }
+}
+
+async function areUsersConnected(userId, otherUserId) {
+  if (!matchingPrisma) {
+    return false;
+  }
+
+  try {
+    const connection = await matchingPrisma.buddyRequest.findFirst({
+      where: {
+        status: "ACCEPTED",
+        OR: [
+          { fromUserId: userId, toUserId: otherUserId },
+          { fromUserId: otherUserId, toUserId: userId },
+        ],
+      },
+    });
+
+    return Boolean(connection);
+  } catch (err) {
+    console.error("[messaging-service] buddy connection lookup failed:", err.message);
     return false;
   }
 }
@@ -64,6 +87,12 @@ async function ensureUsersAreMatched(userId, otherUserId) {
     return;
   }
 
+  const connected = await areUsersConnected(userId, otherUserId);
+  if (connected) {
+    registerMatchedPair(userId, otherUserId);
+    return;
+  }
+
   const existsInMatchingDb = await isPairMatchedInMatchingDb(userId, otherUserId);
   if (existsInMatchingDb) {
     registerMatchedPair(userId, otherUserId);
@@ -71,7 +100,7 @@ async function ensureUsersAreMatched(userId, otherUserId) {
   }
 
   throw createUserFacingError(
-    "Users must be matched before creating a conversation"
+    "You must be connected with this user before starting a conversation. Accept a buddy request first."
   );
 }
 

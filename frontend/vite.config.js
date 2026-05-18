@@ -7,4 +7,10 @@ export default defineConfig({
   optimizeDeps: {
     exclude: ['@apollo/client'],
   },
+  server: {
+    historyApiFallback: true,
+  },
+  preview: {
+    historyApiFallback: true,
+  },
 })

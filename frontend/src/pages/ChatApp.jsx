@@ -19,16 +19,21 @@ const GET_CONVERSATIONS_QUERY = `
         content
         createdAt
       }
-      messages {
-        id
-        conversationId
-        senderId
-        senderName
-        content
-        createdAt
-        isRead
-        readAt
-      }
+    }
+  }
+`;
+
+const GET_CONVERSATION_MESSAGES_QUERY = `
+  query GetConversationMessages($conversationId: String!) {
+    getConversationMessages(conversationId: $conversationId) {
+      id
+      conversationId
+      senderId
+      senderName
+      content
+      createdAt
+      isRead
+      readAt
     }
   }
 `;
@@ -116,10 +121,10 @@ async function runGraphQL(query, variables = {}, serviceUrl = messagingServiceUr
   });
 
   const result = await response.json();
-  console.log("[GraphQL]", { variables, errors: result.errors, data: result.data });
-  
+
   if (!response.ok || result.errors) {
     const message = result.errors?.[0]?.message || "Request failed";
+    console.error(`[ChatApp] GraphQL error (${serviceUrl}):`, message, result.errors);
     throw new Error(message);
   }
 
@@ -201,16 +206,6 @@ export default function ChatApp() {
     "Me";
   const [userNamesById, setUserNamesById] = useState({});
 
-  // Debug: log all localStorage keys and the extracted username
-  useEffect(() => {
-    const allKeys = Object.keys(localStorage);
-    console.log("[ChatApp] localStorage keys:", allKeys);
-    console.log("[ChatApp] currentUserId resolved to:", currentUserId);
-    console.log("[ChatApp] currentUserName resolved to:", currentUserName);
-    console.log("[ChatApp] storedUser from 'user' key:", storedUser);
-    console.log("[ChatApp] About to fetch conversations for userId:", currentUserId);
-  }, [currentUserId, currentUserName, storedUser]);
-
   const [conversations, setConversations] = useState([]);
   const [activeConversationId, setActiveConversationId] = useState(null);
   const [messages, setMessages] = useState([]);
@@ -255,8 +250,6 @@ export default function ChatApp() {
     setError("");
 
     try {
-      console.log("[ChatApp] Loading connections and conversations for userId:", currentUserId);
-
       const [connectionsData, conversationsData] = await Promise.all([
         runGraphQL(GET_CONNECTIONS_QUERY, { userId: currentUserId }, matchingServiceUrl),
         runGraphQL(GET_CONVERSATIONS_QUERY, { userId: currentUserId }),
@@ -334,7 +327,6 @@ export default function ChatApp() {
           ? refreshedData.getConversations
           : [];
 
-        console.log("[ChatApp] Conversations refreshed after sync, count:", refreshed.length);
         setConversations(refreshed);
         setActiveConversationId((prev) => {
           if (prev && refreshed.some((conversation) => String(conversation.id) === String(prev))) {
@@ -344,15 +336,6 @@ export default function ChatApp() {
         });
         return;
       }
-
-      console.log("[ChatApp] Setting conversations, count:", loaded.length);
-      loaded.forEach((conversation, idx) => {
-        const otherUserId =
-          String(conversation.participant1Id) === currentUserId
-            ? conversation.participant2Id
-            : conversation.participant1Id;
-        console.log(`  [${idx}] conversation id: ${conversation.id}, with user: ${otherUserId}`);
-      });
 
       setConversations(loaded);
       setActiveConversationId((prev) => {
@@ -382,23 +365,43 @@ export default function ChatApp() {
       return;
     }
 
-    // Find the active conversation and extract messages from it
-    const activeConv = conversations.find((conv) => conv.id === activeConversationId);
-    if (activeConv) {
-      setMessages(activeConv.messages || []);
-      setLoadingMessages(false);
+    let cancelled = false;
 
-      // Mark as read (non-blocking)
-      runGraphQL(MARK_AS_READ_MUTATION, {
-        conversationId: activeConversationId,
-        userId: currentUserId,
-      }).catch(() => {
-        // Silent fail
-      });
-    } else {
-      setMessages([]);
-    }
-  }, [activeConversationId, conversations, currentUserId]);
+    const loadMessages = async () => {
+      setLoadingMessages(true);
+      try {
+        const data = await runGraphQL(
+          GET_CONVERSATION_MESSAGES_QUERY,
+          { conversationId: activeConversationId },
+          messagingServiceUrl
+        );
+
+        if (!cancelled) {
+          setMessages(Array.isArray(data?.getConversationMessages) ? data.getConversationMessages : []);
+        }
+
+        runGraphQL(MARK_AS_READ_MUTATION, {
+          conversationId: activeConversationId,
+          userId: currentUserId,
+        }).catch(() => {});
+      } catch (err) {
+        if (!cancelled) {
+          setError(err.message || "Failed to load messages");
+          setMessages([]);
+        }
+      } finally {
+        if (!cancelled) {
+          setLoadingMessages(false);
+        }
+      }
+    };
+
+    loadMessages();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [activeConversationId, currentUserId]);
 
   useEffect(() => {
     if (!currentUserId) return;
@@ -433,8 +436,14 @@ export default function ChatApp() {
         updateConversationsWithIncomingMessage(prev, incomingMessage, activeConversationId)
       );
 
-      // Refetch conversations to ensure sidebar is fresh with latest metadata
-      loadConversations();
+      if (String(incomingMessage.conversationId) === String(activeConversationId)) {
+        setMessages((prev) => {
+          if (prev.some((message) => String(message.id) === String(incomingMessage.id))) {
+            return prev;
+          }
+          return [...prev, incomingMessage];
+        });
+      }
     });
 
     socket.addEventListener("error", () => {
@@ -444,7 +453,7 @@ export default function ChatApp() {
     return () => {
       socket.close();
     };
-  }, [activeConversationId, currentUserId, loadConversations]);
+  }, [activeConversationId, currentUserId]);
 
   const resolveUserName = (userId) => {
     const normalizedUserId = String(userId || "");

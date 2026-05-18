@@ -54,6 +54,8 @@ export default function Recommendations() {
   const [selectedBuddy, setSelectedBuddy] = useState(null);
   const [message, setMessage] = useState("");
   const [isGenerating, setIsGenerating] = useState(false);
+  const [usernameQuery, setUsernameQuery] = useState("");
+  const [sendingByName, setSendingByName] = useState(false);
 
   const {
     data: recommendationsData,
@@ -314,6 +316,38 @@ export default function Recommendations() {
     }
   };
 
+  const usernameMatches = useMemo(() => {
+    const query = normalizeFilterValue(usernameQuery);
+    if (!query) return [];
+
+    return users
+      .filter((user) => user.id !== currentUserId)
+      .filter((user) => normalizeFilterValue(user.name).includes(query))
+      .slice(0, 8);
+  }, [users, usernameQuery, currentUserId]);
+
+  const handleConnectByName = async (targetUserId) => {
+    setMessage("");
+    setSendingByName(true);
+
+    try {
+      await createBuddyRequest({
+        variables: {
+          fromUserId: currentUserId,
+          toUserId: targetUserId,
+        },
+      });
+
+      setMessage("Buddy request sent. They can accept even if compatibility is low.");
+      setUsernameQuery("");
+      await refetch();
+    } catch (err) {
+      setMessage(err.message || "Failed to send buddy request.");
+    } finally {
+      setSendingByName(false);
+    }
+  };
+
   if (!currentUserId) {
     return (
       <main className="find-buddy-page">
@@ -395,6 +429,39 @@ export default function Recommendations() {
 
         <aside className="find-buddy-filter-panel">
           <h2>Refine your search</h2>
+
+          <div className="find-buddy-username-panel">
+            <h3>Add by name</h3>
+            <p className="find-buddy-username-hint">
+              Send a request to someone even if they are not highly recommended.
+            </p>
+            <input
+              type="text"
+              className="find-buddy-search-input"
+              placeholder="Search by display name..."
+              value={usernameQuery}
+              onChange={(e) => setUsernameQuery(e.target.value)}
+            />
+            {usernameMatches.length > 0 && (
+              <ul className="find-buddy-username-results">
+                {usernameMatches.map((user) => (
+                  <li key={user.id}>
+                    <span>{user.name}</span>
+                    <button
+                      type="button"
+                      onClick={() => handleConnectByName(user.id)}
+                      disabled={sendingByName}
+                    >
+                      {sendingByName ? "Sending..." : "Send request"}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {usernameQuery.trim() && usernameMatches.length === 0 && (
+              <p className="find-buddy-username-empty">No users found with that name.</p>
+            )}
+          </div>
 
           <input
             type="text"

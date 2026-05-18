@@ -23,75 +23,82 @@ const validateKafkaConfig = () => {
   return { brokers, username, password };
 };
 
-const { brokers: brokerString, username, password } = validateKafkaConfig();
-const brokers = brokerString
-  .split(",")
-  .map((b) => b.trim())
-  .filter(Boolean);
+let kafkaEnabled = false;
+let producer = null;
 
-if (brokers.length === 0) {
-  throw new Error("No valid brokers found after parsing KAFKA_BROKERS");
+try {
+  const { brokers: brokerString, username, password } = validateKafkaConfig();
+  const brokers = brokerString
+    .split(",")
+    .map((b) => b.trim())
+    .filter(Boolean);
+
+  if (brokers.length === 0) {
+    throw new Error("No valid brokers found after parsing KAFKA_BROKERS");
+  }
+
+  const kafka = new Kafka({
+    clientId: "profile-service",
+    brokers,
+    ssl: true,
+    sasl: {
+      mechanism: "plain",
+      username,
+      password,
+    },
+    retry: {
+      initialRetryTime: 300,
+      retries: 8,
+      maxRetryTime: 30000,
+      multiplier: 2,
+    },
+  });
+
+  producer = kafka.producer();
+} catch (err) {
+  console.warn("[profile-service] Kafka disabled:", err.message);
 }
-
-// ============================================
-// KAFKA CLIENT - AIVEN ONLY
-// ============================================
-const kafka = new Kafka({
-  clientId: "profile-service",
-  brokers,
-
-  ssl: true,
-  sasl: {
-    mechanism: "plain",
-    username,
-    password,
-  },
-
-  // Retry configuration
-  retry: {
-    initialRetryTime: 300,
-    retries: 8,
-    maxRetryTime: 30000,
-    multiplier: 2,
-  },
-});
-
-const producer = kafka.producer();
 
 // ============================================
 // PRODUCER CONNECTION
 // ============================================
 async function connectKafka() {
-  let retries = 10;
+  if (!producer) {
+    return;
+  }
+
+  let retries = 5;
 
   while (retries > 0) {
     try {
       await producer.connect();
-      console.log("✅ Kafka Producer Connected (profile-service)");
+      kafkaEnabled = true;
+      console.log("Kafka producer connected (profile-service)");
       return;
     } catch (err) {
-      retries--;
-      console.log(
-        `⏳ Producer not ready, retrying in 5s... (${retries} retries left)`
+      retries -= 1;
+      console.warn(
+        `[profile-service] Kafka connect failed (${retries} retries left):`,
+        err.message
       );
-      console.error(err.message);
-      await new Promise((res) => setTimeout(res, 5000));
-
-      if (retries === 0) {
-        console.error("❌ Producer failed to connect to Kafka after retries");
-        throw new Error("Failed to connect Kafka producer");
-      }
+      await new Promise((res) => setTimeout(res, 3000));
     }
   }
+
+  console.warn("[profile-service] Kafka unavailable; profile updates will persist without events");
 }
 
 // ============================================
 // SEND EVENT
 // ============================================
 async function sendEvent(eventName, payload) {
+  if (!producer || !kafkaEnabled) {
+    return;
+  }
+
   const message = {
     eventName,
-    event: eventName, // keep this for services that use "event"
+    event: eventName,
     timestamp: new Date().toISOString(),
     service: "profile-service",
     producerService: "profile-service",
@@ -99,38 +106,31 @@ async function sendEvent(eventName, payload) {
     payload,
   };
 
-  // Send to the specific topic matching-service listens to
-  await producer.send({
-    topic: eventName,
-    messages: [
-      {
-        value: JSON.stringify(message),
-      },
-    ],
-  });
-
-  // Also keep sending to study-events for notification/messaging services
-  await producer.send({
-    topic: "study-events",
-    messages: [
-      {
-        value: JSON.stringify(message),
-      },
-    ],
-  });
-  console.log("📤 Event sent to Kafka:", eventName);
+  try {
+    await producer.send({
+      topic: "study-events",
+      messages: [{ value: JSON.stringify(message) }],
+    });
+  } catch (err) {
+    console.error(`[profile-service] Kafka publish failed (${eventName}):`, err.message);
+  }
 }
 
 // ============================================
 // DISCONNECT PRODUCER
 // ============================================
 async function disconnectKafka() {
+  if (!producer || !kafkaEnabled) {
+    return;
+  }
+
   try {
     await producer.disconnect();
-    console.log("✅ Kafka Producer Disconnected");
+    kafkaEnabled = false;
+    console.log("Kafka producer disconnected (profile-service)");
   } catch (err) {
-    console.error("❌ Error disconnecting Kafka producer:", err);
+    console.error("[profile-service] Error disconnecting Kafka producer:", err.message);
   }
 }
 
-module.exports = { kafka, producer, connectKafka, disconnectKafka, sendEvent };
+module.exports = { producer, connectKafka, disconnectKafka, sendEvent };

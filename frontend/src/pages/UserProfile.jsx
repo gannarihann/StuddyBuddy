@@ -2,8 +2,14 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { gql } from "@apollo/client";
 import { useQuery, useMutation } from "@apollo/client/react";
-//import { profileClient } from "../main";
+import CourseAutocomplete from "../components/CourseAutocomplete";
+import { MAJOR_OPTIONS } from "../constants/majors";
 import "./UserProfile.css";
+
+function avatarFor(seed) {
+  const normalized = seed || "user";
+  return `https://api.dicebear.com/7.x/notionists/svg?seed=${encodeURIComponent(normalized)}&backgroundColor=b6e3f4,c0aede,ffd5dc,d1f4cc,ffe4b5`;
+}
 
 const GET_PROFILE = gql`
   query GetProfile($userId: String!) {
@@ -13,6 +19,7 @@ const GET_PROFILE = gql`
       major
       academicYear
       bio
+      avatarUrl
       courses {
         id
         name
@@ -37,17 +44,20 @@ const UPDATE_PROFILE = gql`
     $major: String
     $academicYear: String
     $bio: String
+    $avatarUrl: String
   ) {
     updateProfile(
       userId: $userId
       major: $major
       academicYear: $academicYear
       bio: $bio
+      avatarUrl: $avatarUrl
     ) {
       id
       major
       academicYear
       bio
+      avatarUrl
     }
   }
 `;
@@ -157,6 +167,7 @@ export default function UserProfile() {
   const [paceOpen, setPaceOpen] = useState(false);
   const [modeOpen, setModeOpen] = useState(false);
   const [styleOpen, setStyleOpen] = useState(false);
+  const [majorOpen, setMajorOpen] = useState(false);
   const [saveError, setSaveError] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -182,6 +193,7 @@ export default function UserProfile() {
       major: profile?.major || "",
       academicYear: profile?.academicYear || "",
       bio: profile?.bio || "",
+      avatarUrl: profile?.avatarUrl || avatarFor(userId || userName),
       pace: profile?.preferences?.pace || "",
       mode: profile?.preferences?.mode || "",
       groupSize: profile?.preferences?.groupSize?.toString() || "",
@@ -207,6 +219,7 @@ export default function UserProfile() {
           major: editForm.major,
           academicYear: editForm.academicYear,
           bio: editForm.bio,
+          avatarUrl: editForm.avatarUrl,
         },
       });
 
@@ -378,8 +391,11 @@ export default function UserProfile() {
       <div className="up-header-card">
         <div className="up-header-left">
           <div className="up-avatar">
-            {/* Avatar shown via CSS ::before emoji; span kept for fallback */}
-            <span>{userName?.[0]?.toUpperCase() || "?"}</span>
+            <img
+              src={profile?.avatarUrl || avatarFor(userId || userName)}
+              alt={userName}
+              className="up-avatar-image"
+            />
           </div>
           <div className="up-header-info">
             <h1 className="up-name">{userName}'s Profile</h1>
@@ -483,16 +499,51 @@ export default function UserProfile() {
             {saveError && <p className="up-error">{saveError}</p>}
 
             <div className="up-edit-grid">
+              <div className="up-edit-field up-full-field">
+                <label>Profile photo URL</label>
+                <input
+                  type="url"
+                  placeholder="Paste an image URL or keep the generated avatar"
+                  value={editForm.avatarUrl}
+                  onChange={(e) =>
+                    setEditForm({ ...editForm, avatarUrl: e.target.value })
+                  }
+                />
+                <img
+                  src={editForm.avatarUrl || avatarFor(userId || userName)}
+                  alt="Avatar preview"
+                  className="up-avatar-preview"
+                />
+              </div>
+
               {/* Major */}
               <div className="up-edit-field">
                 <label>Major</label>
-                <input
-                  type="text"
-                  value={editForm.major}
-                  onChange={(e) =>
-                    setEditForm({ ...editForm, major: e.target.value })
-                  }
-                />
+                <div className="up-dropdown-wrapper">
+                  <button
+                    type="button"
+                    className="up-dropdown-btn"
+                    onClick={() => setMajorOpen(!majorOpen)}
+                  >
+                    <span>{editForm.major || "Choose major"}</span>
+                    <span>▾</span>
+                  </button>
+                  {majorOpen && (
+                    <ul className="up-dropdown-list">
+                      {MAJOR_OPTIONS.map((major) => (
+                        <li
+                          key={major}
+                          onClick={() => {
+                            setEditForm({ ...editForm, major });
+                            setMajorOpen(false);
+                          }}
+                        >
+                          {major}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
               </div>
 
               {/* Academic Year */}
@@ -640,13 +691,10 @@ export default function UserProfile() {
                 <div className="input-list">
                   {editForm.courses.map((course, index) => (
                     <div key={course.id ?? index} className="input-item">
-                      <input
-                        type="text"
-                        placeholder="Enter a course"
+                      <CourseAutocomplete
                         value={course.name}
-                        onChange={(e) =>
-                          handleCourseChange(index, e.target.value)
-                        }
+                        onChange={(value) => handleCourseChange(index, value)}
+                        listId={`course-edit-${index}`}
                       />
                       {editForm.courses.length > 1 && (
                         <button
