@@ -139,7 +139,7 @@ services:
       SERVICE_NAME: messaging-service
       DATABASE_URL: postgresql://neondb_owner:npg_a7hwVX5msfHg@ep-wandering-shadow-anmfx1jj-pooler.c-6.us-east-1.aws.neon.tech/messaging_db?sslmode=require&channel_binding=require
       DIRECT_URL: postgresql://neondb_owner:npg_a7hwVX5msfHg@ep-wandering-shadow-anmfx1jj-pooler.c-6.us-east-1.aws.neon.tech/messaging_db?sslmode=require&channel_binding=require
-      MATCHING_DATABASE_URL: postgresql://neondb_owner:npg_a7hwVX5msfHg@ep-wandering-shadow-anmfx1jj-pooler.c-6.us-east-1.aws.neon.tech/Matching_db?sslmode=require&channel_binding=require
+      MATCHING_SERVICE_URL: http://matching-service:4003/graphql
       KAFKA_BROKER: kafka:29092
       JWT_SECRET: your_jwt_secret_key
       NODE_ENV: development

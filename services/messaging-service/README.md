@@ -256,7 +256,7 @@ Create a `.env` file:
 ```env
 DATABASE_URL="postgresql://user:password@localhost:5432/messaging_db"
 DIRECT_URL="postgresql://user:password@localhost:5432/messaging_db"
-MATCHING_DATABASE_URL="postgresql://user:password@localhost:5432/Matching_db"
+MATCHING_SERVICE_URL="http://localhost:4003/graphql"
 KAFKA_BROKER="kafka:29092"
 PORT=4004
 JWT_SECRET="your_jwt_secret_key"
