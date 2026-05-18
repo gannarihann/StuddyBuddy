@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useQuery, useMutation } from "@apollo/client/react";
 import { Bell, CalendarDays, MessageSquare, Users, Plus, Mail, MapPin, Monitor } from "lucide-react";
 import BuddyCard from "../components/BuddyCard";
+import { avatarFor } from "../utils/avatar";
 import API_CONFIG from "../config/api";
 import { GET_ALL_USERS } from "../graphql/queries/user";
 import { GET_ALL_PROFILES, GET_PROFILE } from "../graphql/queries/profiles";
@@ -11,12 +12,6 @@ import { GET_NOTIFICATIONS } from "../graphql/queries/notifications";
 import { CREATE_BUDDY_REQUEST } from "../graphql/queries/buddyRequests";
 import { GET_RECOMMENDATIONS } from "../graphql/queries/matching";
 import "./Dashboard.css";
-
-const AVATAR_POOL = [
-  "/avatar-fadi.svg",
-  "/avatar-sofyan.svg",
-  "/avatar-tala.svg",
-];
 
 function getCurrentUserId() {
   const storedUser = JSON.parse(localStorage.getItem("user") || "{}");
@@ -172,11 +167,12 @@ export default function Dashboard() {
         id: rec.candidateId,
         userId: rec.candidateId,
         name: user?.name || "Study Buddy",
+        contactInfo: user?.email || "",
         major: profile?.major || "Unknown",
         year: profile?.academicYear || "N/A",
         studyStyle: profile?.preferences?.style || "Flexible",
         courses: profile?.courses?.map((c) => c.name) || [],
-        avatarSrc: AVATAR_POOL[index % AVATAR_POOL.length],
+        avatarSrc: avatarFor(user?.id || user?.email || rec.candidateId),
         avatarAlt: `${user?.name || "Study Buddy"} avatar`,
       };
     }).slice(0, 3);
@@ -241,6 +237,7 @@ export default function Dashboard() {
                   <Link key={buddy.id} to="/find-buddy" className="recommended-card-link">
                     <BuddyCard
                       name={buddy.name}
+                        contactInfo={buddy.contactInfo}
                       major={buddy.major}
                       year={buddy.year}
                       studyStyle={buddy.studyStyle}
@@ -248,6 +245,7 @@ export default function Dashboard() {
                       avatarSrc={buddy.avatarSrc}
                       avatarAlt={buddy.avatarAlt}
                       onConnect={() => handleConnect(buddy)}
+                        style={{ "--card-index": index }}
                     />
                   </Link>
                 ))}

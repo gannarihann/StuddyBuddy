@@ -9,6 +9,8 @@
   gap: 14px;
   width: 100%;
   transition: box-shadow 0.2s ease, transform 0.2s ease;
+  animation: cardRise 0.55s ease both;
+  animation-delay: calc(var(--card-index, 0) * 90ms);
 }
 
 .buddy-card:hover {
@@ -20,6 +22,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
+  min-width: 0;
 }
 
 .buddy-card-avatar {
@@ -36,6 +39,8 @@
   font-weight: 700;
   color: var(--navy);
   line-height: 1.2;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .buddy-card-info {
@@ -48,11 +53,17 @@
   font-size: 0.88rem;
   color: #3d4f62;
   line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 
 .buddy-card-label {
   font-weight: 700;
   color: var(--navy);
+}
+
+.buddy-card-value,
+.buddy-card-contact {
+  overflow-wrap: anywhere;
 }
 
 .buddy-card-courses {
@@ -64,12 +75,16 @@
   background: var(--navy);
   color: #fff;
   border: none;
-  border-radius: 999px;
-  padding: 10px 0;
+  border-radius: 14px;
+  padding: 0 16px;
+  min-height: 44px;
   font-size: 0.95rem;
   font-weight: 600;
   cursor: pointer;
   width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   transition: background 0.2s ease, transform 0.15s ease;
 }
 
@@ -80,4 +95,16 @@
 
 .buddy-card-connect-btn:active {
   transform: translateY(0);
+}
+
+@keyframes cardRise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }

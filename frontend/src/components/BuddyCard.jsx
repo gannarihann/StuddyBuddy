@@ -1,8 +1,11 @@
 import React from "react";
 import "./Buddycard.css";
+import { avatarFor } from "../utils/avatar";
 
 const BuddyCard = ({
   name,
+  email,
+  contactInfo,
   major,
   year,
   studyStyle,
@@ -10,21 +13,30 @@ const BuddyCard = ({
   avatarSrc,
   avatarAlt,
   onConnect,
+  className = "",
+  style,
 }) => {
   const displayCourses = Array.isArray(courses)
     ? courses.filter(Boolean).join(", ")
     : courses;
-  const safeAvatar = avatarSrc || "/avatar-fadi.svg";
+  const displayContact = contactInfo || email;
+  const safeAvatar = avatarSrc || avatarFor(displayContact || name || major);
   const safeAlt = avatarAlt || "Student avatar";
 
   return (
-    <div className="buddy-card">
+    <div className={`buddy-card ${className}`.trim()} style={style}>
       <div className="buddy-card-avatar-row">
         <img src={safeAvatar} alt={safeAlt} className="buddy-card-avatar" />
         <span className="buddy-card-name">{name || "User"}</span>
       </div>
 
       <div className="buddy-card-info">
+        <p>
+          <span className="buddy-card-label">Contact:</span>{" "}
+          <span className="buddy-card-value buddy-card-contact">
+            {displayContact || "Not set"}
+          </span>
+        </p>
         <p>
           <span className="buddy-card-label">Major:</span>{" "}
           {major || "Not set"}

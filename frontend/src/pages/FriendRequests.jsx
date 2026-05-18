@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery } from "@apollo/client/react";
 import API_CONFIG from "../config/api";
+import { avatarFor } from "../utils/avatar";
 import {
   ACCEPT_BUDDY_REQUEST,
   GET_CONNECTIONS,
@@ -284,7 +285,7 @@ export default function FriendRequests() {
                 <div className="requests-student">
                   <div className="requests-avatar">
                     <img
-                      src={`https://api.dicebear.com/7.x/notionists/svg?seed=${request.name}`}
+                      src={avatarFor(request.name || request.id)}
                       alt="avatar"
                     />
                   </div>

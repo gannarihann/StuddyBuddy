@@ -6,47 +6,43 @@ import BuddyCard from "../components/BuddyCard";
 import API_CONFIG from "../config/api";
 import { GET_ALL_USERS } from "../graphql/queries/user";
 import { GET_ALL_PROFILES } from "../graphql/queries/profiles";
+import { avatarFor } from "../utils/avatar";
 import "./LandingPage.css";
 
 const PROFILE_GRAPHQL = API_CONFIG.PROFILE_SERVICE;
-const AVATAR_POOL = [
-  "/avatar-fadi.svg",
-  "/avatar-sofyan.svg",
-  "/avatar-tala.svg",
-];
 
 const placeholderBuddies = [
   {
     id: "placeholder-1",
     userId: "placeholder-1",
     name: "Rahma",
+    contactInfo: "rahma@studybuddy.edu",
     major: "Computer Science",
     year: "3rd Year",
     studyStyle: "Group-focused",
     courses: ["Algorithms", "Databases"],
-    avatarSrc: "/avatar-fadi.svg",
     avatarAlt: "Rahma avatar",
   },
   {
     id: "placeholder-2",
     userId: "placeholder-2",
     name: "Omar",
+    contactInfo: "omar@studybuddy.edu",
     major: "Software Engineering",
     year: "2nd Year",
     studyStyle: "Project-driven",
     courses: ["Web Dev", "UI/UX"],
-    avatarSrc: "/avatar-sofyan.svg",
     avatarAlt: "Omar avatar",
   },
   {
     id: "placeholder-3",
     userId: "placeholder-3",
     name: "Layla",
+    contactInfo: "layla@studybuddy.edu",
     major: "Information Systems",
     year: "4th Year",
     studyStyle: "Morning study sessions",
     courses: ["Networks", "Security"],
-    avatarSrc: "/avatar-tala.svg",
     avatarAlt: "Layla avatar",
   },
 ];
@@ -83,11 +79,12 @@ const LandingPage = () => {
         id: profile.id || profile.userId,
         userId: profile.userId,
         name: user.name,
+        contactInfo: user.email,
         major: profile.major,
         year: profile.academicYear,
         studyStyle: profile.preferences?.style,
         courses,
-        avatarSrc: AVATAR_POOL[index % AVATAR_POOL.length],
+        avatarSrc: avatarFor(user.id || user.email || user.name),
         avatarAlt: `${user.name} avatar`,
       });
 
@@ -159,14 +156,16 @@ const LandingPage = () => {
               {buddyCardsToRender.length === 0 ? (
                 <p>No buddies to show yet.</p>
               ) : (
-                buddyCardsToRender.map((buddy) => (
+                buddyCardsToRender.map((buddy, index) => (
                   <Link
                     key={buddy.id}
                     className="buddy-card-link"
                     to={`/match/${buddy.userId}`}
+                    style={{ "--card-index": index }}
                   >
                     <BuddyCard
                       name={buddy.name}
+                      contactInfo={buddy.contactInfo}
                       major={buddy.major}
                       year={buddy.year}
                       studyStyle={buddy.studyStyle}

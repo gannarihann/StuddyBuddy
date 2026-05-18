@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import "./ChatApp.css";
 import API_CONFIG from "../config/api";
+import { avatarFor } from "../utils/avatar";
 
 const messagingServiceUrl = API_CONFIG.MESSAGING_SERVICE;
 const matchingServiceUrl = API_CONFIG.MATCHING_SERVICE;
@@ -96,11 +97,6 @@ const CREATE_CONVERSATION_MUTATION = `
     }
   }
 `;
-
-function avatarFor(seed) {
-  const normalized = seed || "user";
-  return `https://api.dicebear.com/7.x/notionists/svg?seed=${encodeURIComponent(normalized)}&backgroundColor=b6e3f4,c0aede,ffd5dc,d1f4cc,ffe4b5`;
-}
 
 function formatTime(timestamp) {
   if (!timestamp) return "";

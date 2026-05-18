@@ -1,6 +1,7 @@
 ﻿import { useEffect, useState } from "react";
 import { useMutation } from "@apollo/client/react";
 import { useNavigate } from "react-router-dom";
+import { avatarFor } from "../utils/avatar";
 import API_CONFIG from "../config/api";
 import { CREATE_STUDY_SESSION } from "../graphql/mutations";
 import { GET_UPCOMING_SESSIONS } from "../graphql/queries";
@@ -93,7 +94,7 @@ export default function CreateSession() {
               candidateId: rec.candidateId,
               matchedUserId,
               name: matchedUserId,
-              avatar: "👤",
+              avatarSrc: avatarFor(matchedUserId),
               score: rec.score,
               availability: `Recommended match • score ${rec.score}`,
             };
@@ -121,7 +122,7 @@ export default function CreateSession() {
                   toUserId: c.toUserId,
                   matchedUserId,
                   name: matchedUserId,
-                  avatar: "👥",
+                  avatarSrc: avatarFor(matchedUserId),
                   score: 100,
                   availability: "Connected",
                 };
@@ -540,7 +541,10 @@ export default function CreateSession() {
                           </div>
 
                           <div className="buddy-avatar">
-                            {buddy.avatar}
+                            <img
+                              src={buddy.avatarSrc || avatarFor(buddy.name)}
+                              alt={`${buddy.name} avatar`}
+                            />
                           </div>
 
                           <div>

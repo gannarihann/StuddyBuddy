@@ -6,17 +6,12 @@ import { GET_ALL_USERS } from "../graphql/queries/user";
 import { GET_PROFILE } from "../graphql/queries/profiles";
 import { CREATE_CONVERSATION } from "../graphql/mutations";
 import { CREATE_BUDDY_REQUEST } from "../graphql/queries/buddyRequests";
+import { avatarFor } from "../utils/avatar";
 import "./MatchDetailsPage.css";
 
 const PROFILE_GRAPHQL = API_CONFIG.PROFILE_SERVICE;
 const MATCHING_GRAPHQL = API_CONFIG.MATCHING_SERVICE;
 const MESSAGING_GRAPHQL = API_CONFIG.MESSAGING_SERVICE;
-const AVATAR_POOL = [
-  "/avatar-fadi.svg",
-  "/avatar-sofyan.svg",
-  "/avatar-tala.svg",
-];
-
 export default function MatchDetailsPage() {
   const navigate = useNavigate();
   const { userId } = useParams();
@@ -179,7 +174,7 @@ export default function MatchDetailsPage() {
           <div className="match-hero-left">
             <div className="match-avatar">
               <img
-                src={AVATAR_POOL[0]}
+                src={avatarFor(user.name || userId)}
                 alt={`${user.name} avatar`}
                 className="match-avatar-img"
               />
