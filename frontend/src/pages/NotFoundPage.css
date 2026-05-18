@@ -1,0 +1,30 @@
+.not-found-page {
+  min-height: 50vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 48px 24px;
+  text-align: center;
+  color: #2e3d53;
+  font-family: "Playfair Display", Georgia, serif;
+}
+
+.not-found-page h1 {
+  margin: 0;
+  font-size: 42px;
+  font-weight: 400;
+}
+
+.not-found-page p {
+  margin: 0;
+  font-size: 18px;
+}
+
+.not-found-link {
+  margin-top: 8px;
+  color: #5c7b91;
+  font-size: 18px;
+  text-decoration: underline;
+}

@@ -4,13 +4,8 @@ import tailwindcss from "@tailwindcss/vite";
 
 export default defineConfig({
   plugins: [tailwindcss(), react()],
+  appType: "spa",
   optimizeDeps: {
-    exclude: ['@apollo/client'],
+    exclude: ["@apollo/client"],
   },
-  server: {
-    historyApiFallback: true,
-  },
-  preview: {
-    historyApiFallback: true,
-  },
-})
+});
