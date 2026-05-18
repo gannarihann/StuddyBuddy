@@ -5,6 +5,8 @@ import { sendToUser } from "../../src/websocket.js";
 const prisma = new PrismaClient();
 const matchedPairs = new Set();
 const matchingDatabaseUrl = process.env.MATCHING_DATABASE_URL;
+const matchingServiceUrl =
+  process.env.MATCHING_SERVICE_URL || "http://localhost:4003/graphql";
 const matchingPrisma = matchingDatabaseUrl
   ? new PrismaClient({
       datasources: {
@@ -54,27 +56,70 @@ async function isPairMatchedInMatchingDb(userId, otherUserId) {
   }
 }
 
-async function areUsersConnected(userId, otherUserId) {
-  if (!matchingPrisma) {
-    return false;
-  }
-
+async function areUsersConnectedViaMatchingApi(userId, otherUserId) {
   try {
-    const connection = await matchingPrisma.buddyRequest.findFirst({
-      where: {
-        status: "ACCEPTED",
-        OR: [
-          { fromUserId: userId, toUserId: otherUserId },
-          { fromUserId: otherUserId, toUserId: userId },
-        ],
-      },
+    const response = await fetch(matchingServiceUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        query: `query GetConnections($userId: ID!) {
+          getConnections(userId: $userId) {
+            fromUserId
+            toUserId
+            status
+          }
+        }`,
+        variables: { userId },
+      }),
     });
 
-    return Boolean(connection);
+    const result = await response.json();
+    if (result.errors?.length) {
+      console.error(
+        "[messaging-service] getConnections API error:",
+        result.errors[0]?.message
+      );
+      return false;
+    }
+
+    const connections = result.data?.getConnections || [];
+    return connections.some((connection) => {
+      if (connection.status !== "ACCEPTED") return false;
+      const other =
+        connection.fromUserId === userId
+          ? connection.toUserId
+          : connection.fromUserId;
+      return other === otherUserId;
+    });
   } catch (err) {
-    console.error("[messaging-service] buddy connection lookup failed:", err.message);
+    console.error("[messaging-service] matching API lookup failed:", err.message);
     return false;
   }
+}
+
+async function areUsersConnected(userId, otherUserId) {
+  if (matchingPrisma) {
+    try {
+      const rows = await matchingPrisma.$queryRaw`
+        SELECT 1
+        FROM buddy_request
+        WHERE status = 'ACCEPTED'
+          AND (
+            (from_user_id = ${userId} AND to_user_id = ${otherUserId})
+            OR (from_user_id = ${otherUserId} AND to_user_id = ${userId})
+          )
+        LIMIT 1
+      `;
+
+      if (rows.length > 0) {
+        return true;
+      }
+    } catch (err) {
+      console.error("[messaging-service] buddy connection lookup failed:", err.message);
+    }
+  }
+
+  return areUsersConnectedViaMatchingApi(userId, otherUserId);
 }
 
 async function ensureUsersAreMatched(userId, otherUserId) {

@@ -265,7 +265,7 @@ export default function ChatApp() {
       setUserNamesById(userDirectory);
 
       const connections = Array.isArray(connectionsData?.getConnections)
-        ? connectionsData.getConnections
+        ? connectionsData.getConnections.filter((connection) => connection.status === "ACCEPTED")
         : [];
       const loaded = Array.isArray(conversationsData?.getConversations)
         ? conversationsData.getConversations
@@ -581,7 +581,7 @@ export default function ChatApp() {
       sender: isMe ? "me" : "other",
       text: msg.content,
       time: formatTime(msg.createdAt),
-      avatar: getAvatarUrl({ userId: isMe ? userId : msg.senderId, name: senderSeed }),
+      avatar: getAvatarUrl({ userId: isMe ? currentUserId : msg.senderId, name: senderSeed }),
       senderName: msg.senderName || (isMe ? currentUserName : resolveUserName(msg.senderId)),
     };
   });
