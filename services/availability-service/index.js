@@ -1,5 +1,4 @@
-const { assertDatabaseConfigured } = require('./env');
-assertDatabaseConfigured();
+require('dotenv').config();
 
 const express = require('express');
 const { ApolloServer } = require('@apollo/server');
