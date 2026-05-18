@@ -1,8 +1,7 @@
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, useLocation, Navigate } from "react-router-dom";
 
 import Header from "./components/Header";
 import Footer from "./components/Footer";
-import { HomeRoute, GuestRoute, ProtectedRoute } from "./components/RouteGuards";
 
 import LandingPage from "./pages/LandingPage";
 import LoginPage from "./pages/LoginPage";
@@ -16,7 +15,6 @@ import ChatApp from "./pages/ChatApp";
 import CreateSession from "./pages/CreateSession";
 import MatchDetailsPage from "./pages/MatchDetailsPage";
 import AboutUs from "./pages/AboutUs";
-import NotFoundPage from "./pages/NotFoundPage";
 
 import ProfileSetup from "./pages/ProfileSetup";
 import StudyPreferences from "./pages/StudyPreferences";
@@ -27,152 +25,45 @@ import FindBuddyPage from "./pages/recommendations.jsx";
 import "./App.css";
 
 function AppContent() {
+  const location = useLocation();
+
+  const isAuthPage =
+    location.pathname === "/login" || location.pathname === "/signup";
+
   return (
     <div className="app-wrapper">
       <Header />
 
       <main className="app-main">
         <Routes>
-          <Route
-            path="/"
-            element={
-              <HomeRoute>
-                <LandingPage />
-              </HomeRoute>
-            }
-          />
-          <Route
-            path="/login"
-            element={
-              <GuestRoute>
-                <LoginPage />
-              </GuestRoute>
-            }
-          />
-          <Route
-            path="/signup"
-            element={
-              <GuestRoute>
-                <SignupPage />
-              </GuestRoute>
-            }
-          />
+          {/* Main Pages */}
+          <Route path="/" element={<LandingPage />} />
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/signup" element={<SignupPage />} />
+          <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/profile" element={<ProfilePage />} />
+          <Route path="/availability" element={<AvailabilityPage />} />
+          <Route path="/notifications" element={<NotificationsPage />} />
           <Route path="/about-us" element={<AboutUs />} />
+          <Route path="/find-buddy" element={<FindBuddyPage />} />
 
-          <Route
-            path="/dashboard"
-            element={
-              <ProtectedRoute>
-                <Dashboard />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/profile"
-            element={
-              <ProtectedRoute>
-                <ProfilePage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/availability"
-            element={
-              <ProtectedRoute>
-                <AvailabilityPage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/notifications"
-            element={
-              <ProtectedRoute>
-                <NotificationsPage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/find-buddy"
-            element={
-              <ProtectedRoute>
-                <FindBuddyPage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/match/:userId"
-            element={
-              <ProtectedRoute>
-                <MatchDetailsPage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/profile-setup"
-            element={
-              <ProtectedRoute>
-                <ProfileSetup />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/study-preferences"
-            element={
-              <ProtectedRoute>
-                <StudyPreferences />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/user-profile"
-            element={
-              <ProtectedRoute>
-                <UserProfile />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/friends"
-            element={
-              <ProtectedRoute>
-                <FriendRequests />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/requests"
-            element={
-              <ProtectedRoute>
-                <FriendRequests />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/sessions"
-            element={
-              <ProtectedRoute>
-                <Sessions />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/create-session"
-            element={
-              <ProtectedRoute>
-                <CreateSession />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/chat"
-            element={
-              <ProtectedRoute>
-                <ChatApp />
-              </ProtectedRoute>
-            }
-          />
+          {/* Match Details */}
+          <Route path="/match/:userId" element={<MatchDetailsPage />} />
 
-          <Route path="*" element={<NotFoundPage />} />
+          {/* Onboarding flow */}
+          <Route path="/profile-setup" element={<ProfileSetup />} />
+          <Route path="/study-preferences" element={<StudyPreferences />} />
+
+          {/* User profile */}
+          <Route path="/user-profile" element={<UserProfile />} />
+
+          {/* Friends & Sessions */}
+          <Route path="/friends" element={<FriendRequests />} />
+          <Route path="/requests" element={<FriendRequests />} />
+          <Route path="/sessions" element={<Sessions />} />
+          <Route path="/create-session" element={<CreateSession />} />
+          <Route path="/chat" element={<ChatApp />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
 

@@ -56,7 +56,7 @@ export default function Header() {
     setIsLoggedIn(false);
     setUser(null);
 
-    navigate("/");
+    window.location.href = "/";
   };
 
   return (

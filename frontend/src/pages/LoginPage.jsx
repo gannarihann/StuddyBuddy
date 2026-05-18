@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate, useLocation } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useMutation } from "@apollo/client/react";
 import { LOGIN_USER } from "../graphql/mutations/auth";
 import FormInput from "../components/FormInput";
@@ -7,7 +7,6 @@ import "./LoginPage.css";
 
 function LoginPage() {
   const navigate = useNavigate();
-  const location = useLocation();
   const [form, setForm] = useState({
     email: "",
     password: "",
@@ -84,10 +83,9 @@ function LoginPage() {
 
     const onboardingDone = localStorage.getItem("onboardingDone");
     if (!onboardingDone) {
-      navigate("/profile-setup", { replace: true });
+      navigate("/profile-setup");
     } else {
-      const redirectTo = location.state?.from || "/dashboard";
-      navigate(redirectTo, { replace: true });
+      navigate("/dashboard");
     }
   } catch (error) {
     setPasswordError("Incorrect password");
