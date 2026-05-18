@@ -172,11 +172,10 @@ export default function Dashboard() {
         studyStyle: profile?.preferences?.style || "Flexible",
         courses: profile?.courses?.map((c) => c.name) || [],
         avatarSrc: getAvatarUrl({
-          userId: recommendation.matchedUserId,
+          userId: rec.candidateId,
           name: user?.name,
         }),
         avatarAlt: `${user?.name || "Study Buddy"} avatar`,
-        userId: recommendation.matchedUserId,
       };
     }).slice(0, 3);
   }, [recommendations, usersData, profilesData]);
