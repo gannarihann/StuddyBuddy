@@ -26,5 +26,5 @@ COPY kafka.js ./
 # Expose port
 EXPOSE 4006
 
-# Start the service
-CMD ["node", "index.js"]
+# Apply pending migrations, then start
+CMD ["sh", "-c", "npx prisma migrate deploy && node index.js"]
