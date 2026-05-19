@@ -210,66 +210,95 @@ body,
 }
 .availability-figma-page {
   min-height: 100vh;
-  background: #f3efec;
-  padding: 20px 46px 80px;
-  color: #000;
-  font-family: "Playfair Display", Georgia, serif;
+  background: linear-gradient(135deg, #f8f9fb 0%, #f3f4f7 100%);
+  padding: 40px 46px 80px;
+  color: #1f2937;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
 .availability-title-section {
   text-align: center;
+  margin-bottom: 50px;
 }
 
 .availability-title-section h1 {
-  margin: 0;
-  color: #2e3d53;
-  font-size: 68px;
-  font-weight: 400;
-  font-style: italic;
-  line-height: 1.1;
-  font-family: "Playfair Display", Georgia, serif;
+  margin: 0 0 12px 0;
+  color: #1f2937;
+  font-size: 42px;
+  font-weight: 600;
+  font-style: normal;
+  line-height: 1.2;
+  font-family: inherit;
+  letter-spacing: -0.5px;
 }
 
 .availability-title-section p {
-  margin: 14px 0 38px;
-  font-size: 31px;
-  font-style: italic;
-  color: #000;
-  font-family: "Playfair Display", Georgia, serif;
+  margin: 0 0 32px 0;
+  font-size: 16px;
+  font-style: normal;
+  color: #6b7280;
+  font-family: inherit;
+  font-weight: 400;
 }
 
 .add-availability-main-btn {
-  background: #cfe0f0;
-  color: #5c7b91;
+  background: #3b82f6;
+  color: #ffffff;
   border: none;
-  border-radius: 7px;
-  padding: 13px 28px;
-  font-size: 22px;
-  font-family: "Playfair Display", monospace;
+  border-radius: 8px;
+  padding: 12px 24px;
+  font-size: 16px;
+  font-family: inherit;
   cursor: pointer;
+  margin-right: 12px;
   margin-bottom: 34px;
+  font-weight: 500;
+  transition: all 0.2s ease;
+}
+
+.add-availability-main-btn:hover {
+  background: #2563eb;
+  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+  transform: translateY(-1px);
+}
+
+.add-availability-main-btn:active {
+  transform: translateY(0);
+  box-shadow: 0 2px 6px rgba(59, 130, 246, 0.2);
+}
+
+.add-availability-main-btn:disabled {
+  background: #d1d5db;
+  cursor: not-allowed;
+  box-shadow: none;
 }
 
 .schedule-section {
   width: 100%;
-  margin-top: 30px;
+  margin-top: 40px;
 }
+
 .schedule-section h2 {
-  color: #000 !important;
-  font-size: 26px;
-  font-weight: 700;
+  color: #1f2937 !important;
+  font-size: 24px;
+  font-weight: 600;
   text-align: left;
-  margin-left: 35px;
-  margin-bottom: 30px;
-  font-family: "Playfair Display", Georgia, serif;
+  margin: 0 0 30px 0;
+  font-family: inherit;
+  text-transform: capitalize;
 }
 .availability-table {
   display: grid;
-  grid-template-columns: 170px repeat(7, 140px);
-  gap: 28px 31px;
+  grid-template-columns: 140px repeat(7, 1fr);
+  gap: 12px;
   align-items: center;
-  width: max-content;
-  margin: 0 auto; /* this centers the table */
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  background: #ffffff;
+  padding: 20px;
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
 }
 
 .availability-row-fragment {
@@ -277,220 +306,322 @@ body,
 }
 
 .table-header {
-  height: 64px;
-  background: #dedede;
+  height: 56px;
+  background: #f3f4f6;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-family: Arial, sans-serif;
-  font-size: 24px;
-  font-weight: 700;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: #374151;
+  border-radius: 6px;
+  text-transform: capitalize;
 }
 
 .time-header {
-  font-family: Arial, sans-serif;
+  font-family: inherit;
+  font-weight: 600;
 }
 
 .time-cell {
-  height: 64px;
-  background: #dedede;
+  height: 56px;
+  background: #f9fafb;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 24px;
-  font-family: "Playfair Display", Georgia, serif;
-  padding: 6px 8px;
+  font-size: 14px;
+  font-family: inherit;
+  font-weight: 500;
+  color: #374151;
+  padding: 8px;
   box-sizing: border-box;
+  border-radius: 6px;
 }
 
 .empty-time-cell {
   color: transparent;
+  background: transparent;
 }
 
 .day-cell {
-  height: 64px;
-  background: #dedede;
+  height: 56px;
+  background: #f9fafb;
   display: flex;
   align-items: center;
   justify-content: center;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  border: 2px solid transparent;
+}
+
+.day-cell:hover {
+  background: #f3f4f6;
+  border-color: #e5e7eb;
 }
 
 .available-block {
-  width: 108px;
-  height: 47px;
-  background: #66869a;
-  border-radius: 9px;
+  width: 100%;
+  height: 44px;
+  background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: 0 2px 4px rgba(59, 130, 246, 0.2);
+}
+
+.available-block:hover {
+  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+  transform: translateY(-1px);
+}
+
+.available-block:active {
+  transform: translateY(0);
 }
 
 .availability-modal-backdrop {
   position: fixed;
   inset: 0;
-  background: transparent;
+  background: rgba(0, 0, 0, 0.5);
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: center;
-  padding-top: 88px;
   z-index: 1000;
+  padding: 20px;
+  backdrop-filter: blur(4px);
 }
 
 .availability-modal {
   position: relative;
-  width: 600px;
-  height: 560px;
-  color: #000;
-  overflow: hidden;
-
-  background-image: url("/add-availability-bg.png");
-  background-repeat: no-repeat;
-  background-position: center;
-  background-size: 100% 100%;
-
-  border: none;
-  box-shadow: none;
-  padding: 0;
+  width: 100%;
+  max-width: 500px;
+  background: #ffffff;
+  border-radius: 12px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.15);
+  padding: 40px;
+  color: #1f2937;
 }
 
 .availability-modal h2 {
-  position: relative;
-  z-index: 1;
-  text-align: center;
-
-  /* move title upward */
-  margin: 8px 0 58px;
-
-  color: #2e3d53;
-  font-size: 50px;
-  font-weight: 400;
-  font-family: "Playfair Display", Georgia, serif;
+  margin: 0 0 30px 0;
+  color: #1f2937;
+  font-size: 28px;
+  font-weight: 600;
+  font-family: inherit;
 }
+
 .modal-line {
-  position: relative;
-  z-index: 1;
   display: flex;
   align-items: center;
-
-  /* controls spacing between Choose day and pick time */
-  margin: 32px 0 0;
-
-  padding-left: 36px;
-  font-size: 39px;
-  font-family: "Playfair Display", Georgia, serif;
+  gap: 16px;
+  margin-bottom: 24px;
+  flex-wrap: wrap;
 }
 
 .modal-line label {
-  min-width: 210px;
+  font-size: 16px;
+  font-weight: 500;
+  color: #374151;
+  min-width: 100px;
+  font-family: inherit;
 }
 
 .modal-line select,
 .modal-line input {
-  border: none;
-  background: transparent;
-  font-family: "Playfair Display", Georgia, serif;
-  font-size: 30px;
-  color: #000;
-  outline: none;
-}
-.modal-line select {
-  border: none;
-  background: #dcebf7;
-  color: #000;
-  font-family: "Playfair Display", Georgia, serif;
-  font-size: 30px;
-  outline: none;
-  padding: 4px 10px;
+  flex: 1;
+  min-width: 150px;
+  padding: 10px 12px;
+  border: 2px solid #e5e7eb;
+  background: #f9fafb;
+  font-family: inherit;
+  font-size: 16px;
+  color: #1f2937;
   border-radius: 6px;
+  outline: none;
+  transition: all 0.2s ease;
 }
 
-.modal-line select option {
-  background: #dcebf7;
-  color: #000;
+.modal-line select:focus,
+.modal-line input:focus {
+  border-color: #3b82f6;
+  background: #ffffff;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
 }
 
-.modal-actions {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  justify-content: center;
-  gap: 74px;
-
-  /* smaller = buttons go up */
-  margin-top: 50px;
-}
-
-.cancel-modal-btn,
-.confirm-modal-btn {
-  width: 148px;
-  height: 50px;
-  border: none;
-  border-radius: 7px;
-  background: #c7d9e8;
-  font-size: 24px;
+.modal-line select {
   cursor: pointer;
 }
 
+.modal-line select option {
+  background: #ffffff;
+  color: #1f2937;
+  padding: 8px;
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 32px;
+  flex-wrap: wrap;
+}
+
+.cancel-modal-btn,
+.confirm-modal-btn,
+.delete-slot-btn {
+  padding: 10px 20px;
+  border: none;
+  border-radius: 6px;
+  font-size: 16px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-family: inherit;
+}
+
 .cancel-modal-btn {
-  color: #b56a9b;
-  font-family: "Playfair Display", monospace;
+  background: #f3f4f6;
+  color: #6b7280;
+}
+
+.cancel-modal-btn:hover {
+  background: #e5e7eb;
+  color: #374151;
 }
 
 .confirm-modal-btn {
-  color: #5c7b91;
+  background: #3b82f6;
+  color: #ffffff;
+}
+
+.confirm-modal-btn:hover {
+  background: #2563eb;
+  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+  transform: translateY(-1px);
+}
+
+.confirm-modal-btn:active {
+  transform: translateY(0);
+}
+
+.confirm-modal-btn:disabled {
+  background: #d1d5db;
+  color: #9ca3af;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.delete-slot-btn {
+  background: #ef4444;
+  color: #ffffff;
+  flex: 1;
+  min-width: 100px;
+}
+
+.delete-slot-btn:hover {
+  background: #dc2626;
+  box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
+  transform: translateY(-1px);
+}
+
+.delete-slot-btn:active {
+  transform: translateY(0);
+}
+
+.edit-modal-actions {
+  gap: 8px;
 }
 
 .availability-error {
-  position: relative;
-  z-index: 1;
-  color: #b91c1c;
+  color: #dc2626;
   text-align: center;
-  font-size: 18px;
+  font-size: 14px;
+  margin-top: 16px;
 }
 
 @media (max-width: 1200px) {
   .availability-table {
-    grid-template-columns: 120px repeat(7, 120px);
-    gap: 20px;
+    grid-template-columns: 120px repeat(7, 1fr);
+    gap: 10px;
   }
 
   .table-header,
   .time-cell,
   .day-cell {
-    font-size: 20px;
+    font-size: 13px;
+    height: 48px;
+  }
+
+  .available-block {
+    height: 36px;
   }
 }
-.reset-availability-btn {
-  background: #ead1dc;
-  color: #9b4f7f;
-  border: none;
-  border-radius: 7px;
-  padding: 13px 28px;
-  font-size: 22px;
-  font-family: "Playfair Display", Georgia, serif;
-  cursor: pointer;
-  margin-left: 18px;
-  margin-bottom: 34px;
-}
 
-.reset-availability-btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
+@media (max-width: 768px) {
+  .availability-figma-page {
+    padding: 20px;
+  }
 
-.delete-slot-btn {
-  width: 148px;
-  height: 50px;
-  border: none;
-  border-radius: 7px;
-  background: #f0c7c7;
-  color: #9b2c2c;
-  font-size: 24px;
-  cursor: pointer;
-  font-family: "Playfair Display", Georgia, serif;
-}
+  .availability-title-section h1 {
+    font-size: 28px;
+  }
 
-.edit-modal-actions {
-  gap: 35px;
-}
+  .availability-title-section p {
+    font-size: 14px;
+    margin-bottom: 20px;
+  }
 
+  .add-availability-main-btn,
+  .reset-availability-btn {
+    width: 100%;
+    margin-right: 0;
+    margin-bottom: 12px;
+  }
+
+  .availability-table {
+    grid-template-columns: 100px repeat(7, 1fr);
+    gap: 8px;
+    padding: 12px;
+  }
+
+  .table-header,
+  .time-cell,
+  .day-cell {
+    height: 44px;
+    font-size: 11px;
+  }
+
+  .availability-modal {
+    padding: 24px;
+  }
+
+  .modal-line {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .modal-line label {
+    min-width: unset;
+  }
+
+  .modal-line select,
+  .modal-line input {
+    width: 100%;
+    min-width: unset;
+  }
+
+  .modal-actions {
+    flex-direction: column;
+  }
+
+  .cancel-modal-btn,
+  .confirm-modal-btn,
+  .delete-slot-btn {
+    width: 100%;
+  }
+}
 /* notification */
 .notifications-page {
   min-height: 100vh;
