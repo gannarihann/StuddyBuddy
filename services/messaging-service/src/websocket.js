@@ -1,4 +1,4 @@
-import { WebSocketServer } from "ws";
+import { WebSocket, WebSocketServer } from "ws";
 
 // Store active WebSocket connections with userId mapping
 const userConnections = new Map(); // Map<userId, Set<WebSocket>>
