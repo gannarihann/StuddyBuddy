@@ -123,16 +123,20 @@ export default function MatchDetailsPage() {
       return;
     }
 
+    console.debug("[MatchDetailsPage] Attempting createConversation", { from: currentUserId, to: userId });
+
     createConversation({
       variables: {
         participant1Id: currentUserId,
         participant2Id: userId,
       },
     })
-      .then(() => {
+      .then((res) => {
+        console.info("[MatchDetailsPage] createConversation success", res?.data);
         navigate("/chat");
       })
       .catch((err) => {
+        console.error("[MatchDetailsPage] createConversation error", err);
         const errorMessage =
           err?.graphQLErrors?.[0]?.message || err?.message || "";
 

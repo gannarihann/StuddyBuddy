@@ -248,6 +248,7 @@ export default function FriendRequests() {
   };
 
   const handleMessage = (user) => {
+    console.debug("[FriendRequests] handleMessage: setting pendingChatUserId", user.id);
     localStorage.setItem("pendingChatUserId", user.id);
     setSelectedProfile(null);
     navigate("/chat");

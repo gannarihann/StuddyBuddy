@@ -265,6 +265,8 @@ export default function ChatApp() {
         ? connectionsData.getConnections
         : [];
 
+      console.debug("[ChatApp] Loaded connections:", connections.map((c) => ({ id: c.id, from: c.fromUserId, to: c.toUserId, status: c.status })));
+
       const existingConversations = Array.isArray(conversationsData?.getConversations)
         ? conversationsData.getConversations
         : [];
@@ -290,8 +292,12 @@ export default function ChatApp() {
             !existingConversationKeys.has(getConversationKey(currentUserId, otherUserId))
         );
 
+      console.debug("[ChatApp] Existing conversation keys:", Array.from(existingConversationKeys));
+      console.debug("[ChatApp] Missing conversation targets:", missingConversationTargets);
+
       if (missingConversationTargets.length > 0) {
-        await Promise.allSettled(
+        console.info("[ChatApp] Creating missing conversations for:", missingConversationTargets);
+        const results = await Promise.allSettled(
           missingConversationTargets.map((otherUserId) =>
             runGraphQL(CREATE_CONVERSATION_MUTATION, {
               participant1Id: currentUserId,
@@ -299,6 +305,7 @@ export default function ChatApp() {
             })
           )
         );
+        console.debug("[ChatApp] Create conversation results:", results);
       }
 
       const refreshedConversationsData =
