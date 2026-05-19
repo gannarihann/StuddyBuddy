@@ -75,7 +75,7 @@
   gap: 1.5rem;
   margin-top: 1rem;
   padding: 1rem;
-  background: rgba(240, 244, 248, 0.8);
+  background: transparent;
   border-radius: 12px;
 }
 
@@ -121,19 +121,6 @@
 
 .up-avatar-nav-btn:active {
   transform: scale(0.95);
-}
-
-.up-avatar-style-name {
-  text-align: center;
-  font-size: 0.95rem;
-  color: var(--navy);
-  margin-top: 0.75rem;
-  font-family: "Playfair Display", Georgia, serif;
-}
-
-.up-avatar-style-name strong {
-  color: var(--linkColor);
-  font-weight: 700;
 }
 
 .up-name {

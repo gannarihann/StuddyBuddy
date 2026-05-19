@@ -171,7 +171,7 @@ export default function UserProfile() {
   const [avatarIndex, setAvatarIndex] = useState(0);
   const dropdownRef = useRef(null);
 
-  const avatarStyles = ["notionists", "adventurer", "avataaars", "bottts", "lorelei", "pixel-art"];
+  const avatarSeedVariations = 6; // Number of avatar seed variations to cycle through
 
   // Close dropdowns when clicking outside
   useEffect(() => {
@@ -191,14 +191,14 @@ export default function UserProfile() {
     };
   }, []);
 
-  const generateDicebearUrl = (styleIndex) => {
-    const style = avatarStyles[styleIndex];
-    const seed = encodeURIComponent(String(userId || userName || "user").trim());
-    return `https://api.dicebear.com/7.x/${style}/svg?seed=${seed}&backgroundColor=b6e3f4,c0aede,ffd5dc,d1f4cc,ffe4b5`;
+  const generateDicebearUrl = (seedIndex) => {
+    const baseSeed = String(userId || userName || "user").trim();
+    const seed = encodeURIComponent(`${baseSeed}-${seedIndex}`);
+    return `https://api.dicebear.com/7.x/notionists/svg?seed=${seed}&backgroundColor=b6e3f4,c0aede,ffd5dc,d1f4cc,ffe4b5`;
   };
 
   const handlePrevAvatar = () => {
-    const newIndex = avatarIndex === 0 ? avatarStyles.length - 1 : avatarIndex - 1;
+    const newIndex = avatarIndex === 0 ? avatarSeedVariations - 1 : avatarIndex - 1;
     setAvatarIndex(newIndex);
     if (editForm) {
       setEditForm({ ...editForm, avatarUrl: generateDicebearUrl(newIndex) });
@@ -206,7 +206,7 @@ export default function UserProfile() {
   };
 
   const handleNextAvatar = () => {
-    const newIndex = (avatarIndex + 1) % avatarStyles.length;
+    const newIndex = (avatarIndex + 1) % avatarSeedVariations;
     setAvatarIndex(newIndex);
     if (editForm) {
       setEditForm({ ...editForm, avatarUrl: generateDicebearUrl(newIndex) });
@@ -544,7 +544,7 @@ export default function UserProfile() {
 
             <div className="up-edit-grid">
               <div className="up-edit-field up-full-field">
-                <label>Choose Avatar Style</label>
+                <label>Select Avatar</label>
                 <div className="up-avatar-picker">
                   <button
                     type="button"
@@ -568,9 +568,6 @@ export default function UserProfile() {
                     ▶
                   </button>
                 </div>
-                <p className="up-avatar-style-name">
-                  Style: <strong>{avatarStyles[avatarIndex]}</strong>
-                </p>
               </div>
 
               {/* Major */}
