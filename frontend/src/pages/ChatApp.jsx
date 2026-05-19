@@ -23,6 +23,28 @@ const GET_CONVERSATIONS_QUERY = `
   }
 `;
 
+const GET_CONNECTIONS_QUERY = `
+  query GetConnections($userId: ID!) {
+    getConnections(userId: $userId) {
+      id
+      fromUserId
+      toUserId
+      status
+      createdAt
+    }
+  }
+`;
+
+const CREATE_CONVERSATION_MUTATION = `
+  mutation CreateConversation($participant1Id: String!, $participant2Id: String!) {
+    createConversation(participant1Id: $participant1Id, participant2Id: $participant2Id) {
+      id
+      participant1Id
+      participant2Id
+    }
+  }
+`;
+
 const GET_CONVERSATION_MESSAGES_QUERY = `
   query GetConversationMessages($conversationId: String!) {
     getConversationMessages(conversationId: $conversationId) {
@@ -157,6 +179,19 @@ function updateConversationsWithIncomingMessage(conversations, incomingMessage, 
     .sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt));
 }
 
+function getConversationOtherUserId(conversation, currentUserId) {
+  const participant1Id = String(conversation?.participant1Id || "");
+  const participant2Id = String(conversation?.participant2Id || "");
+
+  if (participant1Id === currentUserId) return participant2Id;
+  if (participant2Id === currentUserId) return participant1Id;
+  return participant2Id || participant1Id || "";
+}
+
+function getConversationKey(userIdA, userIdB) {
+  return [String(userIdA || ""), String(userIdB || "")].sort().join("::");
+}
+
 export default function ChatApp() {
   const storedUser = JSON.parse(localStorage.getItem("user") || "{}");
   const currentUserId = String(
@@ -217,12 +252,59 @@ export default function ChatApp() {
     setError("");
 
     try {
-      const conversationsData = await runGraphQL(GET_CONVERSATIONS_QUERY, { userId: currentUserId });
+      const [connectionsData, conversationsData, usersData] = await Promise.all([
+        runGraphQL(GET_CONNECTIONS_QUERY, { userId: currentUserId }, API_CONFIG.MATCHING_SERVICE),
+        runGraphQL(GET_CONVERSATIONS_QUERY, { userId: currentUserId }),
+        runGraphQL(GET_ALL_USERS_QUERY, {}, userServiceUrl).catch((err) => {
+          console.warn("[ChatApp] Failed to load user directory:", err);
+          return null;
+        }),
+      ]);
 
-      const usersData = await runGraphQL(GET_ALL_USERS_QUERY, {}, userServiceUrl).catch((err) => {
-        console.warn("[ChatApp] Failed to load user directory:", err);
-        return null;
-      });
+      const connections = Array.isArray(connectionsData?.getConnections)
+        ? connectionsData.getConnections
+        : [];
+
+      const existingConversations = Array.isArray(conversationsData?.getConversations)
+        ? conversationsData.getConversations
+        : [];
+
+      const existingConversationKeys = new Set(
+        existingConversations.map((conversation) =>
+          getConversationKey(currentUserId, getConversationOtherUserId(conversation, currentUserId))
+        )
+      );
+
+      const missingConversationTargets = connections
+        .map((connection) => {
+          const fromUserId = String(connection?.fromUserId || "");
+          const toUserId = String(connection?.toUserId || "");
+
+          if (fromUserId === currentUserId) return toUserId;
+          if (toUserId === currentUserId) return fromUserId;
+          return toUserId || fromUserId || "";
+        })
+        .filter(
+          (otherUserId) =>
+            otherUserId &&
+            !existingConversationKeys.has(getConversationKey(currentUserId, otherUserId))
+        );
+
+      if (missingConversationTargets.length > 0) {
+        await Promise.allSettled(
+          missingConversationTargets.map((otherUserId) =>
+            runGraphQL(CREATE_CONVERSATION_MUTATION, {
+              participant1Id: currentUserId,
+              participant2Id: otherUserId,
+            })
+          )
+        );
+      }
+
+      const refreshedConversationsData =
+        missingConversationTargets.length > 0
+          ? await runGraphQL(GET_CONVERSATIONS_QUERY, { userId: currentUserId })
+          : conversationsData;
 
       const userDirectory = Object.fromEntries(
         (Array.isArray(usersData?.getAllUsers) ? usersData.getAllUsers : []).map((user) => [
@@ -231,8 +313,8 @@ export default function ChatApp() {
         ])
       );
       setUserNamesById(userDirectory);
-      const loaded = Array.isArray(conversationsData?.getConversations)
-        ? conversationsData.getConversations
+      const loaded = Array.isArray(refreshedConversationsData?.getConversations)
+        ? refreshedConversationsData.getConversations
         : [];
 
       setConversations(loaded);
