@@ -14,10 +14,12 @@ import {
 } from "../graphql/queries/buddyRequests";
 import { GET_ALL_USERS } from "../graphql/queries/user";
 import { GET_ALL_PROFILES } from "../graphql/queries/profiles";
+import { CREATE_CONVERSATION } from "../graphql/mutations";
 import "./FriendRequests.css";
 
 const MATCHING_GRAPHQL = API_CONFIG.MATCHING_SERVICE;
 const PROFILE_GRAPHQL = API_CONFIG.PROFILE_SERVICE;
+const MESSAGING_GRAPHQL = API_CONFIG.MESSAGING_SERVICE;
 
 const TABS = [
   { id: "requests", label: "Requests" },
@@ -98,6 +100,9 @@ export default function FriendRequests() {
   });
   const [rejectBuddyRequest] = useMutation(REJECT_BUDDY_REQUEST, {
     context: { uri: MATCHING_GRAPHQL },
+  });
+  const [createConversation] = useMutation(CREATE_CONVERSATION, {
+    context: { uri: MESSAGING_GRAPHQL },
   });
 
   const requestGroups = useMemo(() => {
@@ -248,9 +253,29 @@ export default function FriendRequests() {
   };
 
   const handleMessage = (user) => {
-    localStorage.setItem("pendingChatUserId", user.id);
-    setSelectedProfile(null);
-    navigate("/chat");
+    if (!userId) {
+      setActionError("Unable to start chat. Please log in.");
+      return;
+    }
+
+    setActionError("");
+    createConversation({
+      variables: {
+        participant1Id: userId,
+        participant2Id: user.id,
+      },
+    })
+      .then(() => {
+        setSelectedProfile(null);
+        navigate("/chat");
+      })
+      .catch((err) => {
+        const errorMessage =
+          err?.graphQLErrors?.[0]?.message || err?.message || "";
+        setActionError(
+          errorMessage || "Unable to start chat. Please try again."
+        );
+      });
   };
 
   if (!userId) {
