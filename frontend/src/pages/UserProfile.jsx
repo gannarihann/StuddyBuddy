@@ -171,7 +171,7 @@ export default function UserProfile() {
   const [avatarIndex, setAvatarIndex] = useState(0);
   const dropdownRef = useRef(null);
 
-  const avatarSeedVariations = 6; // Number of avatar seed variations to cycle through
+  const avatarSeedVariations = 50; // Number of avatar seed variations to cycle through
 
   // Close dropdowns when clicking outside
   useEffect(() => {
