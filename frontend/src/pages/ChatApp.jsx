@@ -5,6 +5,7 @@ import { getAvatarUrl } from "../utils/avatar";
 
 const messagingServiceUrl = API_CONFIG.MESSAGING_SERVICE;
 const userServiceUrl = API_CONFIG.USER_SERVICE;
+const matchingServiceUrl = API_CONFIG.MATCHING_SERVICE;
 
 const GET_CONVERSATIONS_QUERY = `
   query GetConversations($userId: String!) {
@@ -76,6 +77,27 @@ const GET_ALL_USERS_QUERY = `
     getAllUsers {
       id
       name
+    }
+  }
+`;
+
+const GET_CONNECTIONS_QUERY = `
+  query GetConnections($userId: String!) {
+    getConnections(userId: $userId) {
+      id
+      fromUserId
+      toUserId
+      status
+    }
+  }
+`;
+
+const CREATE_CONVERSATION_MUTATION = `
+  mutation CreateConversation($participant1Id: String!, $participant2Id: String!) {
+    createConversation(participant1Id: $participant1Id, participant2Id: $participant2Id) {
+      id
+      participant1Id
+      participant2Id
     }
   }
 `;
@@ -159,9 +181,8 @@ function updateConversationsWithIncomingMessage(conversations, incomingMessage, 
 
 export default function ChatApp() {
   const storedUser = JSON.parse(localStorage.getItem("user") || "{}");
-  const currentUserId = String(
-    localStorage.getItem("userId") || storedUser.id || storedUser.userId || ""
-  );
+  const currentUserId =
+  localStorage.getItem("userId") || storedUser.id || storedUser.userId || "";
   const currentUserName =
     localStorage.getItem("userName") ||
     localStorage.getItem("username") ||
@@ -182,6 +203,10 @@ export default function ChatApp() {
   const [loadingMessages, setLoadingMessages] = useState(false);
   const [error, setError] = useState("");
   const [headerOffset, setHeaderOffset] = useState(0);
+  const [showStartChatModal, setShowStartChatModal] = useState(false);
+  const [connections, setConnections] = useState([]);
+  const [availableBuddies, setAvailableBuddies] = useState([]);
+  const [loadingBuddies, setLoadingBuddies] = useState(false);
   const messagesEndRef = useRef(null);
 
   useEffect(() => {
@@ -248,6 +273,54 @@ export default function ChatApp() {
     }
   }, [currentUserId]);
 
+  const loadConnections = useCallback(async () => {
+    if (!currentUserId) return;
+
+    setLoadingBuddies(true);
+    try {
+      const connectionsData = await runGraphQL(
+        GET_CONNECTIONS_QUERY,
+        { userId: currentUserId },
+        matchingServiceUrl
+      );
+
+      const conns = Array.isArray(connectionsData?.getConnections)
+        ? connectionsData.getConnections
+        : [];
+      setConnections(conns);
+
+      // Filter connections to find those without existing conversations
+      const conversationParticipants = new Set();
+      conversations.forEach((conv) => {
+        conversationParticipants.add(String(conv.participant1Id));
+        conversationParticipants.add(String(conv.participant2Id));
+      });
+
+      const buddies = conns
+        .map((conn) => {
+          const otherUserId =
+            String(conn.fromUserId) === String(currentUserId)
+              ? conn.toUserId
+              : conn.fromUserId;
+          return {
+            id: otherUserId,
+            name: userNamesById[otherUserId] || `User ${otherUserId}`,
+            avatar: getAvatarUrl({ userId: otherUserId }),
+          };
+        })
+        .filter(
+          (buddy) =>
+            !conversationParticipants.has(String(buddy.id))
+        );
+
+      setAvailableBuddies(buddies);
+    } catch (err) {
+      console.error("[ChatApp] Error loading connections:", err);
+    } finally {
+      setLoadingBuddies(false);
+    }
+  }, [currentUserId, conversations, userNamesById]);
+
   useEffect(() => {
     if (!currentUserId) {
       setError("No user ID found. Please log in first.");
@@ -256,6 +329,12 @@ export default function ChatApp() {
 
     loadConversations();
   }, [currentUserId, loadConversations]);
+
+  useEffect(() => {
+    if (showStartChatModal) {
+      loadConnections();
+    }
+  }, [showStartChatModal, loadConnections]);
 
   useEffect(() => {
     const pendingUserId = localStorage.getItem("pendingChatUserId");
@@ -425,6 +504,26 @@ export default function ChatApp() {
       .find((contact) => contact.conversationId === activeConversationId) ||
     null;
 
+  const startNewChat = async (buddyId) => {
+    try {
+      const data = await runGraphQL(CREATE_CONVERSATION_MUTATION, {
+        participant1Id: currentUserId,
+        participant2Id: buddyId,
+      });
+
+      const newConversation = data.createConversation;
+      if (newConversation) {
+        setConversations((prev) => [newConversation, ...prev]);
+        setActiveConversationId(newConversation.id);
+        setShowStartChatModal(false);
+        await loadConnections();
+      }
+    } catch (err) {
+      console.error("[ChatApp] Error creating conversation:", err);
+      setError(`Failed to start chat: ${err.message}`);
+    }
+  };
+
   const sendMessage = () => {
     const trimmed = input.trim();
     if (!trimmed || !activeConversationId || !currentUserId) return;
@@ -518,6 +617,23 @@ export default function ChatApp() {
             <line x1="21" y1="21" x2="16.65" y2="16.65" />
           </svg>
         </div>
+        <button
+          onClick={() => setShowStartChatModal(true)}
+          style={{
+            width: "calc(100% - 16px)",
+            margin: "8px",
+            padding: "8px 12px",
+            backgroundColor: "#2a9d8f",
+            color: "#fff",
+            border: "none",
+            borderRadius: "6px",
+            cursor: "pointer",
+            fontSize: "12px",
+            fontWeight: "600",
+          }}
+        >
+          + Start New Chat
+        </button>
         <div style={{ color: "#fff", fontSize: "12px", padding: "8px" }}>
         </div>
         {error && <div style={{ color: "#ffcccc", fontSize: "11px", padding: "8px", whiteSpace: "pre-wrap" }}>{error}</div>}
@@ -647,6 +763,118 @@ export default function ChatApp() {
           </button>
         </div>
       </main>
+
+      {/* Start New Chat Modal */}
+      {showStartChatModal && (
+        <div
+          style={{
+            position: "fixed",
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            backgroundColor: "rgba(0, 0, 0, 0.5)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 1000,
+          }}
+          onClick={() => setShowStartChatModal(false)}
+        >
+          <div
+            style={{
+              backgroundColor: "#fff",
+              borderRadius: "12px",
+              width: "90%",
+              maxWidth: "400px",
+              maxHeight: "80vh",
+              display: "flex",
+              flexDirection: "column",
+              boxShadow: "0 10px 40px rgba(0, 0, 0, 0.3)",
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div
+              style={{
+                padding: "16px",
+                borderBottom: "1px solid #eee",
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+              }}
+            >
+              <h3 style={{ margin: 0, color: "#324055", fontFamily: '"Playfair Display", Georgia, serif' }}>
+                Start New Chat
+              </h3>
+              <button
+                onClick={() => setShowStartChatModal(false)}
+                style={{
+                  background: "none",
+                  border: "none",
+                  fontSize: "24px",
+                  cursor: "pointer",
+                  color: "#666",
+                }}
+              >
+                ×
+              </button>
+            </div>
+
+            <div
+              style={{
+                flex: 1,
+                overflowY: "auto",
+                padding: "12px",
+              }}
+            >
+              {loadingBuddies ? (
+                <div style={{ padding: "20px", textAlign: "center", color: "#666" }}>
+                  Loading...
+                </div>
+              ) : availableBuddies.length === 0 ? (
+                <div style={{ padding: "20px", textAlign: "center", color: "#666" }}>
+                  No available buddies to chat with
+                </div>
+              ) : (
+                <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
+                  {availableBuddies.map((buddy) => (
+                    <li
+                      key={buddy.id}
+                      style={{
+                        padding: "12px",
+                        borderBottom: "1px solid #eee",
+                        display: "flex",
+                        alignItems: "center",
+                        cursor: "pointer",
+                        transition: "background 0.2s",
+                      }}
+                      onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "#f5f5f5")}
+                      onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "transparent")}
+                      onClick={() => startNewChat(buddy.id)}
+                    >
+                      <img
+                        src={buddy.avatar}
+                        alt={buddy.name}
+                        style={{
+                          width: "40px",
+                          height: "40px",
+                          borderRadius: "50%",
+                          marginRight: "12px",
+                          objectFit: "cover",
+                        }}
+                      />
+                      <span style={{ color: "#324055", fontWeight: "500" }}>
+                        {buddy.name}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
+
