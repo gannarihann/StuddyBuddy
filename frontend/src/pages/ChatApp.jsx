@@ -398,57 +398,43 @@ export default function ChatApp() {
     };
   }, [activeConversationId, currentUserId]);
 
-  useEffect(() => {
-    if (!currentUserId) return;
+const activeConversationIdRef = useRef(activeConversationId);
 
-    const socket = new WebSocket(getMessagingWebSocketUrl(messagingServiceUrl));
+useEffect(() => {
+  activeConversationIdRef.current = activeConversationId;
+}, [activeConversationId]);
 
-    socket.addEventListener("open", () => {
-      socket.send(
-        JSON.stringify({
-          type: "authenticate",
-          userId: currentUserId,
-        })
-      );
-    });
+useEffect(() => {
+  if (!currentUserId) return;
 
-    socket.addEventListener("message", (event) => {
-      let payload;
+  const socket = new WebSocket(getMessagingWebSocketUrl(messagingServiceUrl));
 
-      try {
-        payload = JSON.parse(event.data);
-      } catch {
-        return;
-      }
+  socket.addEventListener("open", () => {
+    socket.send(JSON.stringify({ type: "authenticate", userId: currentUserId }));
+  });
 
-      if (payload.type !== "new_message" || String(payload.senderId) === String(currentUserId)) {
-        return;
-      }
+  socket.addEventListener("message", (event) => {
+    let payload;
+    try { payload = JSON.parse(event.data); } catch { return; }
 
-      const incomingMessage = normalizeIncomingMessage(payload);
+    if (payload.type !== "new_message" || String(payload.senderId) === String(currentUserId)) return;
 
-      setConversations((prev) =>
-        updateConversationsWithIncomingMessage(prev, incomingMessage, activeConversationId)
-      );
+    const incomingMessage = normalizeIncomingMessage(payload);
 
-      if (String(incomingMessage.conversationId) === String(activeConversationId)) {
-        setMessages((prev) => {
-          if (prev.some((message) => String(message.id) === String(incomingMessage.id))) {
-            return prev;
-          }
-          return [...prev, incomingMessage];
-        });
-      }
-    });
+    setConversations((prev) =>
+      updateConversationsWithIncomingMessage(prev, incomingMessage, activeConversationIdRef.current)
+    );
 
-    socket.addEventListener("error", () => {
-      // Ignore socket errors; the chat still works with manual reloads.
-    });
+    if (String(incomingMessage.conversationId) === String(activeConversationIdRef.current)) {
+      setMessages((prev) => {
+        if (prev.some((m) => String(m.id) === String(incomingMessage.id))) return prev;
+        return [...prev, incomingMessage];
+      });
+    }
+  });
 
-    return () => {
-      socket.close();
-    };
-  }, [activeConversationId, currentUserId]);
+  return () => socket.close();
+}, [currentUserId]); // <-- only re-create socket when user changes
 
   const resolveUserName = (userId) => {
     const normalizedUserId = String(userId || "");
