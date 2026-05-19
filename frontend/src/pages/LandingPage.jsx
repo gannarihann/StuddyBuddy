@@ -1,5 +1,5 @@
-import React, { useMemo } from "react";
-import { Link } from "react-router-dom";
+import React, { useMemo, useEffect } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { useQuery } from "@apollo/client/react";
 import WhyCard from "../components/WhyCard";
 import BuddyCard from "../components/BuddyCard";
@@ -48,6 +48,16 @@ const placeholderBuddies = [
 ];
 
 const LandingPage = () => {
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    const userId = localStorage.getItem("userId");
+    const token = localStorage.getItem("token");
+    if (userId && token) {
+      navigate("/dashboard", { replace: true });
+    }
+  }, [navigate]);
+
   const {
     data: usersData,
     loading: usersLoading,

@@ -82,10 +82,15 @@ function LoginPage() {
     localStorage.setItem("user", JSON.stringify({ id: user.id, name: user.name, email: user.email }));
 
     const onboardingDone = localStorage.getItem("onboardingDone");
-    if (!onboardingDone) {
-      navigate("/profile-setup");
-    } else {
+    const profileSetupDone = localStorage.getItem("profileSetupDone");
+
+    if (onboardingDone) {
       navigate("/dashboard");
+    } else if (profileSetupDone) {
+      // User completed profile setup but not preferences — continue onboarding
+      navigate("/study-preferences");
+    } else {
+      navigate("/profile-setup");
     }
   } catch (error) {
     setPasswordError("Incorrect password");

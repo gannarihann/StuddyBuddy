@@ -83,17 +83,11 @@ export default function CourseAutocomplete({
         className={inputClassName}
         placeholder={placeholder}
         value={value}
-        list={suggestionListId}
         onChange={(e) => onChange(e.target.value)}
         onFocus={() => setOpen(true)}
         onBlur={() => setTimeout(() => setOpen(false), 150)}
         autoComplete="off"
       />
-      <datalist id={suggestionListId}>
-        {suggestions.map((course) => (
-          <option key={course} value={course} />
-        ))}
-      </datalist>
       {showSuggestions && (
         <ul className="course-suggestions-dropdown" role="listbox">
           {loading && <li className="course-suggestion-muted">Loading...</li>}
