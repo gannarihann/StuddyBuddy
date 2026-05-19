@@ -387,6 +387,8 @@
   padding: 0.3rem 0;
   z-index: 50;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  max-height: 240px;
+  overflow-y: auto;
 }
 
 .up-dropdown-list li {
@@ -396,9 +398,11 @@
   cursor: pointer;
   transition: background 0.15s;
 }
+
 .up-dropdown-list li:hover {
   background: #f0ebe3;
 }
+
 .up-dropdown-list li.up-selected {
   background: #eef2f7;
   font-weight: 500;

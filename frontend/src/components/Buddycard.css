@@ -84,7 +84,7 @@
 
 .buddy-card-connect-btn {
   margin-top: 8px;
-  background: var(--sb-accent);
+  background: var(--navy);
   color: #ffffff;
   border: none;
   border-radius: 10px;
@@ -98,9 +98,9 @@
 }
 
 .buddy-card-connect-btn:hover {
-  background: var(--sb-accent-dark);
+  background: #1f3045;
   transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(140, 169, 194, 0.25);
+  box-shadow: 0 4px 12px rgba(50, 64, 85, 0.25);
 }
 
 .buddy-card-connect-btn:active {

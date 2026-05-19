@@ -88,12 +88,11 @@ const LandingPage = () => {
     const profiles = profilesData?.getAllProfiles || [];
     const userById = new Map(users.map((user) => [user.id, user]));
 
-    return profiles.reduce((acc, profile) => {
+    const allCards = profiles.reduce((acc, profile) => {
       const user = userById.get(profile.userId);
       if (!user) return acc;
 
       const courses = profile.courses?.map((course) => course.name) || [];
-      const index = acc.length;
 
       acc.push({
         id: profile.id || profile.userId,
@@ -113,6 +112,15 @@ const LandingPage = () => {
 
       return acc;
     }, []);
+
+    // Return max 6 randomly selected users
+    if (allCards.length <= 6) {
+      return allCards;
+    }
+
+    // Fisher-Yates shuffle to pick 6 random users
+    const shuffled = [...allCards].sort(() => 0.5 - Math.random());
+    return shuffled.slice(0, 6);
   }, [usersData, profilesData]);
 
   const isLoading = usersLoading || profilesLoading;

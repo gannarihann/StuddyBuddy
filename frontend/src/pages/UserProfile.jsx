@@ -7,6 +7,7 @@ import UserAvatar from "../components/UserAvatar";
 import { MAJOR_OPTIONS } from "../constants/majors";
 import { getAvatarUrl } from "../utils/avatar";
 import "./UserProfile.css";
+import { useRef, useEffect } from "react";
 
 const GET_PROFILE = gql`
   query GetProfile($userId: String!) {
@@ -167,6 +168,25 @@ export default function UserProfile() {
   const [majorOpen, setMajorOpen] = useState(false);
   const [saveError, setSaveError] = useState("");
   const [saving, setSaving] = useState(false);
+  const dropdownRef = useRef(null);
+
+  // Close dropdowns when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+        setMajorOpen(false);
+        setYearOpen(false);
+        setPaceOpen(false);
+        setModeOpen(false);
+        setStyleOpen(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, []);
 
   const { data, loading, error, refetch } = useQuery(GET_PROFILE, {
       variables: { userId },
@@ -494,7 +514,7 @@ export default function UserProfile() {
           </>
         ) : (
           /* ── EDIT MODE ── */
-          <div className="up-edit-form">
+          <div className="up-edit-form" ref={dropdownRef}>
             {saveError && <p className="up-error">{saveError}</p>}
 
             <div className="up-edit-grid">

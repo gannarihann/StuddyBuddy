@@ -5,6 +5,7 @@ import { useMutation } from "@apollo/client/react";
 import CourseAutocomplete from "../components/CourseAutocomplete";
 import { MAJOR_OPTIONS } from "../constants/majors";
 import "./ProfileSetup.css";
+import { useRef, useEffect } from "react";
 
 const academicYears = [
   "Year 1",
@@ -68,10 +69,26 @@ export default function ProfileSetup() {
   const [majorOpen, setMajorOpen] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const dropdownRef = useRef(null);
 
   const [createProfile] = useMutation(CREATE_PROFILE);
   const [addCourse] = useMutation(ADD_COURSE);
   const [addTopic] = useMutation(ADD_TOPIC);
+
+  // Close dropdowns when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+        setMajorOpen(false);
+        setYearOpen(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, []);
 
   const handleSave = async (e) => {
     e.preventDefault();
@@ -189,7 +206,7 @@ export default function ProfileSetup() {
     <div className="ps-body">
       <div className="ps-image-panel">
         <img
-          src="https://images.unsplash.com/photo-1484807352052-23338990c6c6?w=800&q=80"
+          src="https://i.pinimg.com/736x/ae/cf/2e/aecf2e46ccb7efbef79cbab6f8538ac8.jpg"
           alt="Study desk"
           className="ps-bg-image"
         />
@@ -201,7 +218,7 @@ export default function ProfileSetup() {
           <p className="ps-card-subtitle">Setup your profile</p>
           {error && <p className="ps-error">{error}</p>}
 
-          <form onSubmit={handleSave} className="ps-form">
+          <form onSubmit={handleSave} className="ps-form" ref={dropdownRef}>
             <div className="ps-field">
               <label>Major</label>
               <div className="ps-dropdown-wrapper">

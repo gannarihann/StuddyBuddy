@@ -222,7 +222,7 @@
   margin-top: 0.5rem;
   width: 100%;
   padding: 14px;
-  background: var(--skyblue);
+  background: var(--navy);
   color: #ffffff;
   border: none;
   border-radius: 10px;
@@ -235,8 +235,8 @@
 }
 
 .ps-save-btn:hover:not(:disabled) {
-  background: var(--linkColor);
-  box-shadow: 0 4px 12px rgba(140, 169, 194, 0.3);
+  background: #1f3045;
+  box-shadow: 0 4px 12px rgba(50, 64, 85, 0.3);
   transform: translateY(-2px);
 }
 
