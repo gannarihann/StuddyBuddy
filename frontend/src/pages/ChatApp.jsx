@@ -120,6 +120,7 @@ async function runGraphQL(query, variables = {}, serviceUrl = messagingServiceUr
   if (!response.ok || result.errors) {
     const message = result.errors?.[0]?.message || "Request failed";
     console.error(`[ChatApp] GraphQL error (${serviceUrl}):`, message, result.errors);
+    console.error(`[ChatApp] GraphQL error:`, result.errors);
     throw new Error(message);
   }
 

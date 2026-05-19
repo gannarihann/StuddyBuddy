@@ -375,7 +375,7 @@ export const messageResolvers = {
         if (err.isUserFacing) {
           throw err;
         }
-        throw new Error("Failed to send message");
+        throw new Error(err.message || "Failed to send message");
       }
     },
 
@@ -438,7 +438,7 @@ export const messageResolvers = {
         if (err.isUserFacing) {
           throw err;
         }
-        throw new Error("Failed to create conversation");
+        throw new Error(err.message || "Failed to create conversation");
       }
     },
 
@@ -478,7 +478,7 @@ export const messageResolvers = {
         }));
       } catch (err) {
         console.error("Error marking messages as read:", err);
-        throw new Error("Failed to mark messages as read");
+        throw new Error(err.message || "Failed to mark messages as read");
       }
     },
 
