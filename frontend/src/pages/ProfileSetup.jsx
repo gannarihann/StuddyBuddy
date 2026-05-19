@@ -210,7 +210,7 @@ export default function ProfileSetup() {
                   className="ps-dropdown-btn"
                   onClick={() => setMajorOpen(!majorOpen)}
                 >
-                  <span style={{ color: form.major ? "#555" : "#aaa" }}>
+                  <span style={{ color: form.major ? "var(--navy)" : "var(--teal)" }}>
                     {form.major || "Choose your Major"}
                   </span>
                   <span className="ps-arrow">▾</span>
@@ -241,7 +241,7 @@ export default function ProfileSetup() {
                   className="ps-dropdown-btn"
                   onClick={() => setYearOpen(!yearOpen)}
                 >
-                  <span style={{ color: form.academicYear ? "#555" : "#aaa" }}>
+                  <span style={{ color: form.academicYear ? "var(--navy)" : "var(--teal)" }}>
                     {form.academicYear || "Choose your Academic Year"}
                   </span>
                   <span className="ps-arrow">▾</span>

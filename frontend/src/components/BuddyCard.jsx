@@ -50,10 +50,7 @@ const BuddyCard = ({
 
       <button
         className="buddy-card-connect-btn"
-        onClick={(e) => {
-          e.preventDefault();
-          onConnect && onConnect();
-        }}
+        onClick={onConnect}
       >
         Connect
       </button>

@@ -129,19 +129,33 @@
 }
 
 .thq-text-elm13 {
-  font-size: 20px;
-  font-weight: 600;
-  color: var(--sb-ink);
-  letter-spacing: 0.4px;
-  font-family: var(--font-display);
+  font-size: clamp(1.8rem, 4vw, 2.4rem);
+  font-weight: 700;
+  color: var(--navy);
+  letter-spacing: -0.5px;
+  font-family: "Playfair Display", Georgia, serif;
+}
+
+.thq-explore-subtitle {
+  font-size: 1.05rem;
+  color: #5f7b8c;
+  margin: 8px 0 0 0;
+  font-family: "Playfair Display", Georgia, serif;
+  font-style: italic;
 }
 
 .thq-buddy-grid {
   width: 100%;
-  display: flex;
-  justify-content: center;
-  gap: 36px;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 28px;
+  justify-items: center;
+  max-width: 1200px;
+}
+
+.buddy-card-container {
+  width: 100%;
+  max-width: 260px;
 }
 
 .thq-buddy-fallback-message {
@@ -151,12 +165,6 @@
   color: var(--sb-ink-soft);
   font-size: 0.98rem;
   line-height: 1.6;
-}
-
-.buddy-card-link {
-  text-decoration: none;
-  color: inherit;
-  display: block;
 }
 
 .thq-buddy-card-fadi-elm {
@@ -222,6 +230,11 @@
   .thq-group6-elm {
     max-width: 320px;
   }
+
+  .thq-buddy-grid {
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 24px;
+  }
 }
 
 @media (max-width: 640px) {
@@ -238,8 +251,23 @@
     font-size: 16px;
   }
 
+  .thq-text-elm13 {
+    font-size: 1.5rem;
+  }
+
   .thq-buddy-card-fadi-elm {
     width: 100%;
     max-width: 280px;
+  }
+
+  .thq-buddy-grid {
+    grid-template-columns: 1fr;
+    max-width: 280px;
+    margin: 0 auto;
+    gap: 18px;
+  }
+
+  .buddy-card-container {
+    max-width: 100%;
   }
 }

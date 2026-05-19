@@ -58,6 +58,16 @@ const LandingPage = () => {
     }
   }, [navigate]);
 
+  const handleConnectClick = (e, userId) => {
+    e.preventDefault();
+    const token = localStorage.getItem("token");
+    if (!token) {
+      navigate("/signup");
+    } else {
+      navigate(`/match/${userId}`);
+    }
+  };
+
   const {
     data: usersData,
     loading: usersLoading,
@@ -152,6 +162,7 @@ const LandingPage = () => {
         {/* Explore Section */}
         <div className="thq-explore-buddies-elm">
           <span className="thq-text-elm13">Explore Potential Buddies</span>
+          <p className="thq-explore-subtitle">Find your perfect study partner</p>
         </div>
 
         {/* Buddy Cards */}
@@ -170,10 +181,9 @@ const LandingPage = () => {
                 <p>No buddies to show yet.</p>
               ) : (
                 buddyCardsToRender.map((buddy) => (
-                  <Link
+                  <div
                     key={buddy.id}
-                    className="buddy-card-link"
-                    to={`/match/${buddy.userId}`}
+                    className="buddy-card-container"
                   >
                     <BuddyCard
                       name={buddy.name}
@@ -184,8 +194,9 @@ const LandingPage = () => {
                       avatarSrc={buddy.avatarSrc}
                       avatarAlt={buddy.avatarAlt}
                       userId={buddy.userId}
+                      onConnect={(e) => handleConnectClick(e, buddy.userId)}
                     />
-                  </Link>
+                  </div>
                 ))
               )}
             </>
