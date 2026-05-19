@@ -4,6 +4,7 @@ import { gql } from "@apollo/client";
 import { useMutation } from "@apollo/client/react";
 //import { profileClient } from "../main";
 import "./StudyPreferences.css";
+import { useRef, useEffect } from "react";
 
 const paceOptions = ["Slow", "Medium", "Fast"];
 const modeOptions = ["Online", "In-person"];
@@ -51,8 +52,25 @@ export default function StudyPreferences() {
   const [modeOpen, setModeOpen] = useState(false);
   const [styleOpen, setStyleOpen] = useState(false);
   const [error, setError] = useState("");
+  const dropdownRef = useRef(null);
 
   const [setPreference, { loading }] = useMutation(SET_PREFERENCE);
+
+  // Close dropdowns when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+        setPaceOpen(false);
+        setModeOpen(false);
+        setStyleOpen(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, []);
 
 
   const toggleStyle = (style) => {
@@ -96,7 +114,7 @@ export default function StudyPreferences() {
     <div className="sp-body">
       <div className="sp-image-panel">
         <img
-          src="https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=800&q=80"
+          src="https://i.pinimg.com/control1/1200x/b7/99/03/b799034afceef2894264e1034d5f1db7.jpg"
           alt="Students studying together"
           className="sp-bg-image"
         />
@@ -104,7 +122,7 @@ export default function StudyPreferences() {
 
       <div className="sp-form-panel">
         <h1 className="sp-title">Study Preferences</h1>
-        <div className="sp-card">
+        <div className="sp-card" ref={dropdownRef}>
           <p className="sp-card-subtitle">Setup your study preferences</p>
           {error && <p className="sp-error">{error}</p>}
 
@@ -121,7 +139,7 @@ export default function StudyPreferences() {
                     setStyleOpen(false);
                   }}
                 >
-                  <span style={{ color: form.pace ? "#555" : "#aaa" }}>
+                  <span style={{ color: form.pace ? "var(--navy)" : "var(--teal)" }}>
                     {form.pace || "Choose your Preferred Pace"}
                   </span>
                   <span className="sp-arrow">▾</span>
@@ -156,7 +174,7 @@ export default function StudyPreferences() {
                     setStyleOpen(false);
                   }}
                 >
-                  <span style={{ color: form.mode ? "#555" : "#aaa" }}>
+                  <span style={{ color: form.mode ? "var(--navy)" : "var(--teal)" }}>
                     {form.mode || "Choose your Study Mode"}
                   </span>
                   <span className="sp-arrow">▾</span>

@@ -68,6 +68,74 @@
   border: 2px solid #1b2a3b;
 }
 
+.up-avatar-picker {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.5rem;
+  margin-top: 1rem;
+  padding: 1rem;
+  background: rgba(240, 244, 248, 0.8);
+  border-radius: 12px;
+}
+
+.up-avatar-display {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.up-avatar-preview-large {
+  width: 140px;
+  height: 140px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 3px solid var(--skyblue);
+  box-shadow: 0 4px 12px rgba(50, 64, 85, 0.15);
+}
+
+.up-avatar-nav-btn {
+  width: 44px;
+  height: 44px;
+  border: 2px solid var(--skyblue);
+  border-radius: 50%;
+  background: #ffffff;
+  color: var(--navy);
+  font-size: 1.2rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.up-avatar-nav-btn:hover {
+  background: var(--skyblue);
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(140, 169, 194, 0.3);
+  transform: scale(1.1);
+}
+
+.up-avatar-nav-btn:active {
+  transform: scale(0.95);
+}
+
+.up-avatar-style-name {
+  text-align: center;
+  font-size: 0.95rem;
+  color: var(--navy);
+  margin-top: 0.75rem;
+  font-family: "Playfair Display", Georgia, serif;
+}
+
+.up-avatar-style-name strong {
+  color: var(--linkColor);
+  font-weight: 700;
+}
+
 .up-name {
   font-size: 1.9rem;
   color: #1b2a3b;

@@ -168,7 +168,10 @@ export default function UserProfile() {
   const [majorOpen, setMajorOpen] = useState(false);
   const [saveError, setSaveError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [avatarIndex, setAvatarIndex] = useState(0);
   const dropdownRef = useRef(null);
+
+  const avatarStyles = ["notionists", "adventurer", "avataaars", "bottts", "lorelei", "pixel-art"];
 
   // Close dropdowns when clicking outside
   useEffect(() => {
@@ -187,6 +190,28 @@ export default function UserProfile() {
       document.removeEventListener("mousedown", handleClickOutside);
     };
   }, []);
+
+  const generateDicebearUrl = (styleIndex) => {
+    const style = avatarStyles[styleIndex];
+    const seed = encodeURIComponent(String(userId || userName || "user").trim());
+    return `https://api.dicebear.com/7.x/${style}/svg?seed=${seed}&backgroundColor=b6e3f4,c0aede,ffd5dc,d1f4cc,ffe4b5`;
+  };
+
+  const handlePrevAvatar = () => {
+    const newIndex = avatarIndex === 0 ? avatarStyles.length - 1 : avatarIndex - 1;
+    setAvatarIndex(newIndex);
+    if (editForm) {
+      setEditForm({ ...editForm, avatarUrl: generateDicebearUrl(newIndex) });
+    }
+  };
+
+  const handleNextAvatar = () => {
+    const newIndex = (avatarIndex + 1) % avatarStyles.length;
+    setAvatarIndex(newIndex);
+    if (editForm) {
+      setEditForm({ ...editForm, avatarUrl: generateDicebearUrl(newIndex) });
+    }
+  };
 
   const { data, loading, error, refetch } = useQuery(GET_PROFILE, {
       variables: { userId },
@@ -519,20 +544,33 @@ export default function UserProfile() {
 
             <div className="up-edit-grid">
               <div className="up-edit-field up-full-field">
-                <label>Profile photo URL</label>
-                <input
-                  type="url"
-                  placeholder="Paste an image URL or keep the generated avatar"
-                  value={editForm.avatarUrl}
-                  onChange={(e) =>
-                    setEditForm({ ...editForm, avatarUrl: e.target.value })
-                  }
-                />
-                <img
-                  src={editForm.avatarUrl || getAvatarUrl({ userId, name: userName })}
-                  alt="Avatar preview"
-                  className="up-avatar-preview"
-                />
+                <label>Choose Avatar Style</label>
+                <div className="up-avatar-picker">
+                  <button
+                    type="button"
+                    className="up-avatar-nav-btn up-avatar-prev"
+                    onClick={handlePrevAvatar}
+                  >
+                    ◀
+                  </button>
+                  <div className="up-avatar-display">
+                    <img
+                      src={generateDicebearUrl(avatarIndex)}
+                      alt="Avatar preview"
+                      className="up-avatar-preview-large"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    className="up-avatar-nav-btn up-avatar-next"
+                    onClick={handleNextAvatar}
+                  >
+                    ▶
+                  </button>
+                </div>
+                <p className="up-avatar-style-name">
+                  Style: <strong>{avatarStyles[avatarIndex]}</strong>
+                </p>
               </div>
 
               {/* Major */}
