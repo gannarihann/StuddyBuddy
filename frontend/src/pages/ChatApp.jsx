@@ -82,7 +82,7 @@ const GET_ALL_USERS_QUERY = `
 `;
 
 const GET_CONNECTIONS_QUERY = `
-  query GetConnections($userId: String!) {
+  query GetConnections($userId: ID!) {
     getConnections(userId: $userId) {
       id
       fromUserId
